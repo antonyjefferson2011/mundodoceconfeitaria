@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Painel — Mundo Doce</title>
+<link rel="icon" href="../assets/img/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Pinyon+Script&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+<div id="login" class="login">
+  <form id="loginForm" class="login-card" autocomplete="on">
+    <img src="../assets/img/logo.jpg" alt="Mundo Doce" width="110" height="110">
+    <h1>Painel administrativo</h1>
+    <label>Usuário<input id="lu" name="username" autocomplete="username" required></label>
+    <label>Senha<input id="lp" name="password" type="password" autocomplete="current-password" required></label>
+    <p class="err" id="lerr" hidden></p>
+    <button class="btn" type="submit">Entrar</button>
+    <a href="../" class="back">← Voltar ao site</a>
+  </form>
+</div>
+
+<div id="app" class="app" hidden>
+  <aside class="side" id="side">
+    <div class="side-brand"><img src="../assets/img/logo.jpg" alt="" width="40" height="40"><span>Mundo Doce</span></div>
+    <nav id="menu">
+      <button data-v="dash" class="on">📊 Dashboard</button>
+      <button data-v="prod">🍰 Produtos</button>
+      <button data-v="cat">🏷️ Categorias</button>
+      <button data-v="gal">🖼️ Galeria</button>
+      <button data-v="biz">🏪 Empresa</button>
+      <button data-v="cfg">⚙️ Configurações</button>
+    </nav>
+    <div class="side-foot"><a href="../" target="_blank">Ver site ↗</a><button id="logout">Sair</button></div>
+  </aside>
+  <div class="main">
+    <header class="bar"><button id="toggleSide" aria-label="Menu">☰</button><h2 id="title">Dashboard</h2></header>
+    <section id="view"></section>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden><div class="modal-card" id="modalCard"></div></div>
+<div class="toast" id="toast"></div>
+<script type="module" src="../js/admin.js"></script>
+</body>
+</html>

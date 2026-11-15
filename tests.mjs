@@ -1,0 +1,18 @@
+import assert from "node:assert";
+import { addItem,setQty,removeItem,cartTotal,buildMessage,whatsappUrl,brl } from "./js/cart.js";
+let c=[];
+assert.equal(whatsappUrl(c),null,"carrinho vazio não finaliza");
+addItem(c,{id:"a",name:"Bolo de chocolate",price:45.9},1);
+addItem(c,{id:"b",name:"Fatia Red Velvet",price:8.5},2);
+addItem(c,{id:"a",name:"Bolo de chocolate",price:45.9},2);
+assert.equal(c.find(i=>i.id==="a").qty,3);
+assert.equal(cartTotal(c),Math.round((45.9*3+17)*100)/100);
+c=setQty(c,"b",1); assert.equal(c.find(i=>i.id==="b").qty,1);
+c=setQty(c,"b",0); assert.equal(c.length,1,"qty 0 remove");
+addItem(c,{id:"z",name:"Sob consulta",price:0},1);
+const m=buildMessage(c); console.log(m);
+assert(m.includes("a combinar"));
+c=removeItem(c,"z");
+const u=whatsappUrl(c); assert(u.startsWith("https://wa.me/5586999785285?text="));
+const dec=decodeURIComponent(u.split("text=")[1]); assert.equal(dec,buildMessage(c)); assert(dec.includes("Total: R$ 137,70"));
+console.log("\nOK",u.length,"chars");

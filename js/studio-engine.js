@@ -1,0 +1,1195 @@
+/* ================================================================
+   Mundo Doce Studio — motor de composição (Canvas 2D)
+   Gera artes verticais 1080 × 1920 (9:16) prontas para Stories.
+   Sem dependências externas, sem servidor: tudo no navegador.
+   ================================================================ */
+
+export const W = 1080;
+export const H = 1920;
+
+// Área segura: topo (barra de progresso do Instagram) e base (legenda/ações)
+export const SAFE = { left: 84, right: 996, top: 236, bottom: 1620 };
+
+const SERIF = '"Cormorant Garamond", Georgia, "Times New Roman", serif';
+const SANS = 'Inter, "Segoe UI", system-ui, -apple-system, sans-serif';
+const LIGHT = "#FFFDF8";
+
+/* ---------------- temas ---------------- */
+export const THEMES = [
+  {
+    id: "natal", label: "Natal Mundo Doce", kicker: "Natal Mundo Doce",
+    swatch: ["#9B2230", "#20453A", "#FBF4E7"],
+    pal: {
+      bg: "#FBF4E7", bg2: "#F1E2CB", sheet: "#FFFDF8", onSheet: "#1E3A2F",
+      softOnSheet: "rgba(30,58,47,.70)", accentOnSheet: "#9B2230",
+      ink: "#1E3A2F", soft: "rgba(30,58,47,.70)", accent: "#9B2230", onAccent: "#FFF8EF",
+      gold: "#B08B55", dark: false,
+      deco: ["pine-branch", "baubles", "bow", "candy-cane", "gift", "gingerbread", "snow", "star", "tree", "ribbon", "ornament"]
+    }
+  },
+  {
+    id: "elegante", label: "Elegante", kicker: "Seleção Mundo Doce",
+    swatch: ["#B08B55", "#2A2622", "#F7F3EC"],
+    pal: {
+      bg: "#F7F3EC", bg2: "#EAE0D0", sheet: "#FFFDF9", onSheet: "#2A2622",
+      softOnSheet: "rgba(42,38,34,.64)", accentOnSheet: "#8A6A3D",
+      ink: "#2A2622", soft: "rgba(42,38,34,.64)", accent: "#8A6A3D", onAccent: "#FFFBF2",
+      gold: "#C0A473", dark: false,
+      deco: ["star", "snow", "ribbon", "bow"]
+    }
+  },
+  {
+    id: "promocao", label: "Promoção", kicker: "Promoção",
+    swatch: ["#B3242F", "#FDF1EC", "#D9A84C"],
+    pal: {
+      bg: "#FDF1EC", bg2: "#F7DCD0", sheet: "#FFF9F4", onSheet: "#6E1420",
+      softOnSheet: "rgba(110,20,32,.70)", accentOnSheet: "#B3242F",
+      ink: "#6E1420", soft: "rgba(110,20,32,.70)", accent: "#B3242F", onAccent: "#FFF8F3",
+      gold: "#D9A84C", dark: false,
+      deco: ["star", "bow", "ribbon", "snow", "gift"]
+    }
+  },
+  {
+    id: "destaque", label: "Produto em destaque", kicker: "Destaque da casa",
+    swatch: ["#D8B173", "#10322A", "#FBF3E3"],
+    pal: {
+      bg: "#10322A", bg2: "#0B2720", sheet: "#FBF3E3", onSheet: "#123228",
+      softOnSheet: "rgba(18,50,40,.72)", accentOnSheet: "#8A6A34",
+      ink: "#FBF3E3", soft: "rgba(251,243,227,.74)", accent: "#D8B173", onAccent: "#123228",
+      gold: "#D8B173", dark: true,
+      deco: ["pine-branch", "baubles", "star", "snow", "ornament", "tree"]
+    }
+  },
+  {
+    id: "minimal", label: "Minimalista", kicker: "Mundo Doce",
+    swatch: ["#9C8E78", "#F8F6F1", "#2E2A26"],
+    pal: {
+      bg: "#F8F6F1", bg2: "#F0ECE4", sheet: "#FFFFFF", onSheet: "#2E2A26",
+      softOnSheet: "rgba(46,42,38,.62)", accentOnSheet: "#8C7E68",
+      ink: "#2E2A26", soft: "rgba(46,42,38,.62)", accent: "#9C8E78", onAccent: "#FFFFFF",
+      gold: "#C3B8A4", dark: false,
+      deco: ["star", "snow"]
+    }
+  }
+];
+
+export const OBJECTIVES = [
+  { id: "divulgar", label: "Divulgar produtos", kicker: "Nossa vitrine" },
+  { id: "encomendas", label: "Abrir encomendas", kicker: "Encomendas" },
+  { id: "destaque", label: "Produto específico", kicker: "Escolha do dia" },
+  { id: "novidades", label: "Mostrar novidades", kicker: "Novidades" },
+  { id: "sequencia", label: "Sequência de vendas", kicker: "Mundo Doce" }
+];
+
+export const DECO_LEVELS = [
+  { id: 0, label: "Sem decoração" },
+  { id: 1, label: "Discreta" },
+  { id: 2, label: "Equilibrada" },
+  { id: 3, label: "Festiva" }
+];
+
+export const LAYOUTS = [
+  { id: "faixa", label: "Foto inteira + faixa" },
+  { id: "moldura", label: "Moldura com cantos" },
+  { id: "editorial", label: "Editorial lateral" },
+  { id: "arco", label: "Janela em arco + selo" },
+  { id: "minimal", label: "Minimal com respiro" },
+  { id: "cartao", label: "Cartão inclinado" },
+  { id: "diagonal", label: "Banda diagonal" },
+  { id: "circulo", label: "Círculo em destaque" }
+];
+
+export const FOCUS_OPTIONS = [
+  { id: "center", label: "Centro" },
+  { id: "top", label: "Topo" },
+  { id: "bottom", label: "Base" },
+  { id: "left", label: "Esquerda" },
+  { id: "right", label: "Direita" }
+];
+
+export const themeById = id => THEMES.find(t => t.id === id) || THEMES[0];
+export const layoutById = id => LAYOUTS.findIndex(l => l.id === id);
+export const layoutLabel = i => (LAYOUTS[i] || LAYOUTS[0]).label;
+
+/* ---------------- utilitários puros ---------------- */
+export function pickLayout(index = 0, variant = 0) {
+  const n = LAYOUTS.length;
+  return ((Number(index) || 0) + (Number(variant) || 0)) % n;
+}
+
+export function hashString(s) {
+  let h = 2166136261;
+  const str = String(s || "");
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Recorte "cover": preenche o destino sem deformar a imagem.
+export function coverRect(iw, ih, dw, dh, focus = "center") {
+  iw = Math.max(1, Number(iw) || 1);
+  ih = Math.max(1, Number(ih) || 1);
+  const scale = Math.max(dw / iw, dh / ih);
+  const sw = Math.min(iw, dw / scale);
+  const sh = Math.min(ih, dh / scale);
+  let sx = (iw - sw) / 2;
+  let sy = (ih - sh) / 2;
+  if (focus === "top") sy = 0;
+  else if (focus === "bottom") sy = ih - sh;
+  else if (focus === "left") sx = 0;
+  else if (focus === "right") sx = iw - sw;
+  return { sx, sy, sw, sh };
+}
+
+// Quebra de texto com limite de linhas. Retorna overflow quando não coube.
+export function wrapText(measure, text, maxWidth, maxLines = Infinity) {
+  const words = String(text || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  const lines = [];
+  let cur = "";
+  const push = () => { if (cur) { lines.push(cur); cur = ""; } };
+  for (const word of words) {
+    const test = cur ? cur + " " + word : word;
+    if (measure(test) <= maxWidth || !cur) {
+      if (measure(test) > maxWidth && !cur) {
+        // palavra maior que a linha: quebra caractere por caractere
+        let part = "";
+        for (const ch of word) {
+          if (part && measure(part + ch) > maxWidth) { lines.push(part); part = ch; }
+          else part += ch;
+        }
+        cur = part;
+      } else cur = test;
+    } else {
+      push();
+      cur = word;
+    }
+  }
+  push();
+  const overflow = lines.length > maxLines;
+  if (overflow) lines.length = maxLines;
+  return { lines, overflow };
+}
+
+export function slugify(str, max = 42) {
+  const s = String(str || "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/\.[a-z0-9]{2,5}$/i, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return s.slice(0, max).replace(/-+$/, "");
+}
+
+export function storyFilename(position, label, ext = "png") {
+  const n = String(Math.max(1, Number(position) || 1)).padStart(2, "0");
+  const slug = slugify(label);
+  return `story_${n}${slug ? "_" + slug : ""}.${ext}`;
+}
+
+export function formatPrice(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  if (/r\$/i.test(raw)) return raw.replace(/r\$\s*/i, "R$ ");
+  if (/^\d+([.,]\d{1,2})?$/.test(raw)) {
+    const num = Number(raw.replace(",", "."));
+    return "R$ " + num.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  return raw;
+}
+
+/* ---------------- carregamento ---------------- */
+export function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("Não foi possível carregar a imagem."));
+    img.src = src;
+  });
+}
+
+export async function loadFonts() {
+  if (typeof document === "undefined" || !document.fonts) return;
+  const specs = [
+    '600 90px "Cormorant Garamond"',
+    '500 40px "Cormorant Garamond"',
+    '600 30px "Inter"',
+    '500 30px "Inter"',
+    '400 30px "Inter"'
+  ];
+  try {
+    await Promise.all(specs.map(s => document.fonts.load(s)));
+    await document.fonts.ready;
+  } catch (e) { /* fontes do sistema como fallback */ }
+}
+
+export const ORNAMENTS = ["baubles", "bow", "candy-cane", "gift", "gingerbread", "pine-branch", "snow", "star", "tree", "ribbon", "ornament"];
+
+function loadSvgAsset(src, rasterWidth = 900) {
+  return new Promise((resolve, reject) => {
+    fetch(src)
+      .then(r => { if (!r.ok) throw new Error("asset"); return r.text(); })
+      .then(text => {
+        const vb = /viewBox\s*=\s*["']([^"']+)["']/i.exec(text);
+        let ratio = 1;
+        if (vb) {
+          const p = vb[1].trim().split(/[\s,]+/).map(Number);
+          if (p.length === 4 && p[2] > 0 && p[3] > 0) ratio = p[3] / p[2];
+        }
+        const w = rasterWidth;
+        const h = Math.max(1, Math.round(w * ratio));
+        const sized = text.replace(/<svg([^>]*)>/i, (m, attrs) => {
+          const clean = attrs.replace(/\s(width|height)\s*=\s*["'][^"']*["']/gi, "");
+          return `<svg${clean} width="${w}" height="${h}">`;
+        });
+        const url = URL.createObjectURL(new Blob([sized], { type: "image/svg+xml" }));
+        const img = new Image();
+        img.onload = () => resolve({ img, ratio, src });
+        img.onerror = () => reject(new Error("svg"));
+        img.src = url;
+      })
+      .catch(reject);
+  });
+}
+
+export async function loadAssets(base = "../assets/ornaments/") {
+  const out = {};
+  await Promise.all(ORNAMENTS.map(async key => {
+    try { out[key] = await loadSvgAsset(base + key + ".svg"); }
+    catch (e) { out[key] = null; }
+  }));
+  return out;
+}
+
+/* ---------------- primitivas de desenho ---------------- */
+function roundRect(ctx, x, y, w, h, r) {
+  r = Math.min(r || 0, w / 2, h / 2);
+  ctx.beginPath();
+  if (!r) { ctx.rect(x, y, w, h); return; }
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+
+function pathFor(ctx, shape, x, y, w, h, r = 0) {
+  if (shape === "circle") {
+    ctx.beginPath();
+    ctx.arc(x + w / 2, y + h / 2, Math.min(w, h) / 2, 0, Math.PI * 2);
+    ctx.closePath();
+    return;
+  }
+  if (shape === "arch") {
+    const rr = Math.min(r || w / 2, w / 2);
+    ctx.beginPath();
+    ctx.moveTo(x, y + h);
+    ctx.lineTo(x, y + rr);
+    ctx.arc(x + rr, y + rr, rr, Math.PI, Math.PI * 1.5);
+    ctx.lineTo(x + w - rr, y);
+    ctx.arc(x + w - rr, y + rr, rr, Math.PI * 1.5, 0);
+    ctx.lineTo(x + w, y + h);
+    ctx.closePath();
+    return;
+  }
+  roundRect(ctx, x, y, w, h, r);
+}
+
+function drawCover(ctx, img, x, y, w, h, focus = "center") {
+  const r = coverRect(img.naturalWidth || img.width, img.naturalHeight || img.height, w, h, focus);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, r.sx, r.sy, r.sw, r.sh, x, y, w, h);
+}
+
+function drawPhoto(ctx, img, x, y, w, h, opts = {}) {
+  const { shape = "rect", radius = 0, focus = "center", shadow = false, ring = null } = opts;
+  if (!img) return;
+  if (shadow) {
+    ctx.save();
+    ctx.shadowColor = "rgba(24,18,12,.32)";
+    ctx.shadowBlur = 55;
+    ctx.shadowOffsetY = 26;
+    ctx.fillStyle = "#1b1712";
+    pathFor(ctx, shape, x, y, w, h, radius);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.save();
+  pathFor(ctx, shape, x, y, w, h, radius);
+  ctx.clip();
+  drawCover(ctx, img, x, y, w, h, focus);
+  ctx.restore();
+  if (ring) {
+    ctx.save();
+    pathFor(ctx, shape, x, y, w, h, radius);
+    ctx.strokeStyle = ring;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function textBlock(ctx, text, o) {
+  if (!text || !String(text).trim()) return { h: 0, size: 0, lines: [] };
+  const {
+    x, y, size, maxWidth, family = SERIF, weight = 600, color = "#000",
+    align = "left", lineH = 1.12, maxLines = 2, minSize, ls = 0,
+    shadow = false, uppercase = false
+  } = o;
+  const raw = uppercase ? String(text).toUpperCase() : String(text);
+  let s = size;
+  const min = minSize || Math.max(18, Math.round(size * 0.6));
+  let res;
+  ctx.save();
+  for (;;) {
+    ctx.font = `${weight} ${s}px ${family}`;
+    if ("letterSpacing" in ctx) ctx.letterSpacing = ls + "px";
+    res = wrapText(m => ctx.measureText(m).width, raw, maxWidth, maxLines);
+    if (!res.overflow || s <= min) break;
+    s -= 2;
+  }
+  if (res.overflow && res.lines.length) {
+    let last = res.lines[res.lines.length - 1];
+    while (last.length && ctx.measureText(last + "…").width > maxWidth) last = last.slice(0, -1);
+    res.lines[res.lines.length - 1] = last.replace(/[\s,;:.!?–-]+$/, "") + "…";
+  }
+  const lh = Math.round(s * lineH);
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.textBaseline = "top";
+  if (shadow) {
+    ctx.shadowColor = "rgba(0,0,0,.38)";
+    ctx.shadowBlur = 22;
+    ctx.shadowOffsetY = 4;
+  }
+  res.lines.forEach((line, i) => ctx.fillText(line, x, y + i * lh));
+  ctx.restore();
+  return { h: res.lines.length * lh, size: s, lines: res.lines };
+}
+
+function kicker(ctx, text, o) {
+  if (!text) return;
+  const { x, y, color, align = "left", size = 24, ls = 6, weight = 600 } = o;
+  ctx.save();
+  let s = size;
+  ctx.font = `${weight} ${s}px ${SANS}`;
+  if ("letterSpacing" in ctx) ctx.letterSpacing = ls + "px";
+  const str = String(text).toUpperCase();
+  while (ctx.measureText(str).width > 860 && s > 13) {
+    s -= 1;
+    ctx.font = `${weight} ${s}px ${SANS}`;
+  }
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.textBaseline = "top";
+  ctx.fillText(str, x, y);
+  ctx.restore();
+}
+
+function pill(ctx, text, o) {
+  if (!text) return { w: 0, h: 0, x: o.x, y: o.y };
+  const {
+    x, y, h = 82, size = 29, maxWidth = 620, bg, fg, align = "left",
+    pad = 34, ls = 0.5, weight = 600, family = SANS, stroke = null
+  } = o;
+  ctx.save();
+  let s = size;
+  ctx.font = `${weight} ${s}px ${family}`;
+  if ("letterSpacing" in ctx) ctx.letterSpacing = ls + "px";
+  const tw = ctx.measureText(text).width;
+  let w = tw + pad * 2;
+  if (w > maxWidth) {
+    const k = (maxWidth - pad * 2) / tw;
+    s = Math.max(16, Math.floor(s * k));
+    ctx.font = `${weight} ${s}px ${family}`;
+    w = Math.min(maxWidth, ctx.measureText(text).width + pad * 2);
+  }
+  const px = align === "center" ? x - w / 2 : align === "right" ? x - w : x;
+  roundRect(ctx, px, y, w, h, h / 2);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
+  ctx.fillStyle = fg;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, px + w / 2, y + h / 2 + 1);
+  ctx.restore();
+  return { w, h, x: px };
+}
+
+function starShape(ctx, cx, cy, r, color) {
+  ctx.save();
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const rad = i % 2 === 0 ? r : r * 0.44;
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const px = cx + Math.cos(a) * rad;
+    const py = cy + Math.sin(a) * rad;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.restore();
+}
+
+function footer(ctx, S, opts = {}) {
+  const p = S.pal;
+  const y = opts.y ?? 1588;
+  const color = opts.color || p.soft;
+  const align = opts.align || "left";
+  const handle = S.contact?.handle ? "@" + String(S.contact.handle).replace(/^@/, "") : "";
+  const wa = S.contact?.whatsapp ? "WhatsApp " + S.contact.whatsapp : "";
+  const line = [handle, wa].filter(Boolean).join("   ·   ");
+  if (!line) return;
+  ctx.save();
+  let size = 24;
+  ctx.font = `500 ${size}px ${SANS}`;
+  if ("letterSpacing" in ctx) ctx.letterSpacing = "1.5px";
+  while (ctx.measureText(line).width > 900 && size > 15) {
+    size -= 1;
+    ctx.font = `500 ${size}px ${SANS}`;
+  }
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.textBaseline = "middle";
+  ctx.fillText(line, align === "center" ? W / 2 : SAFE.left, y);
+  ctx.restore();
+}
+
+function brandMark(ctx, S, opts = {}) {
+  const p = S.pal;
+  const { x, y, size = 74, color, sub = true, align = "left" } = opts;
+  const tone = color || p.ink;
+  let tx = x;
+  if (S.logo) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.fillStyle = p.sheet;
+    ctx.fill();
+    ctx.clip();
+    drawCover(ctx, S.logo, x, y, size, size);
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x + size / 2, y + size / 2, size / 2 - 1, 0, Math.PI * 2);
+    ctx.strokeStyle = tone;
+    ctx.globalAlpha = 0.35;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+    tx = x + size + 18;
+  }
+  ctx.save();
+  ctx.fillStyle = tone;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.font = `600 ${Math.round(size * 0.31)}px ${SERIF}`;
+  if ("letterSpacing" in ctx) ctx.letterSpacing = "3px";
+  ctx.fillText("MUNDO DOCE", tx, y + size * 0.4);
+  if (sub) {
+    ctx.font = `500 ${Math.round(size * 0.155)}px ${SANS}`;
+    ctx.globalAlpha = 0.72;
+    if ("letterSpacing" in ctx) ctx.letterSpacing = "4.5px";
+    ctx.fillText("CONFEITARIA ARTESANAL", tx + 1, y + size * 0.74);
+  }
+  ctx.restore();
+}
+
+function priceChip(ctx, S, opts = {}) {
+  const price = S.texts?.price;
+  if (!price) return null;
+  const p = S.pal;
+  const { x, y, align = "left", maxWidth = 480, h = 70 } = opts;
+  return pill(ctx, price, {
+    x, y, h, size: 29, pad: 28, align, maxWidth,
+    bg: opts.bg || p.accent, fg: opts.fg || p.onAccent, family: SERIF, weight: 600
+  });
+}
+
+function seal(ctx, S, opts = {}) {
+  const p = S.pal;
+  const { cx, cy, r = 88 } = opts;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = p.accent;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r - 9, 0, Math.PI * 2);
+  ctx.strokeStyle = p.gold;
+  ctx.globalAlpha = 0.55;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = p.onAccent;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `600 ${Math.round(r * 0.34)}px ${SERIF}`;
+  ctx.fillText("Mundo", cx, cy - r * 0.22);
+  ctx.fillText("Doce", cx, cy + r * 0.16);
+  starShape(ctx, cx, cy + r * 0.52, r * 0.1, p.gold);
+  ctx.restore();
+}
+
+function bgBase(ctx, p) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, p.bg);
+  g.addColorStop(1, p.bg2);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function patternDots(ctx, p, seed, opts = {}) {
+  const { alpha = 0.16, gap = 68, r = 1.6 } = opts;
+  const rnd = mulberry32(seed ^ 0x1F123BB5);
+  ctx.save();
+  ctx.fillStyle = p.gold;
+  ctx.globalAlpha = alpha;
+  for (let y = 80; y < H; y += gap) {
+    for (let x = 40; x < W; x += gap) {
+      const jx = (rnd() - 0.5) * 20;
+      const jy = (rnd() - 0.5) * 20;
+      const rr = r * (0.55 + rnd() * 1.1);
+      ctx.beginPath();
+      ctx.arc(x + jx, y + jy, rr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function glow(ctx, x, y, r, color, alpha = 0.5) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, color);
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = g;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  ctx.restore();
+}
+
+/* ---------------- decoração ---------------- */
+const DECOR_SLOTS = {
+  faixa: [
+    { key: "pine-branch", x: 1000, y: 470, w: 400, rot: 16 },
+    { key: "baubles", x: 1010, y: 720, w: 190, rot: 0 },
+    { key: "star", x: 130, y: 880, w: 74, rot: -10 },
+    { key: "snow", x: 940, y: 620, w: 60, rot: 0 },
+    { key: "gift", x: 1010, y: 1120, w: 140, rot: 6 },
+    { key: "ornament", x: 1006, y: 900, w: 78, rot: 0 }
+  ],
+  moldura: [
+    { key: "pine-branch", x: 20, y: 500, w: 300, rot: 10 },
+    { key: "baubles", x: 985, y: 555, w: 200, rot: 0 },
+    { key: "bow", x: 940, y: 1430, w: 130, rot: 8 },
+    { key: "star", x: 120, y: 1410, w: 70, rot: -12 },
+    { key: "snow", x: 965, y: 900, w: 58, rot: 0 },
+    { key: "ornament", x: 60, y: 700, w: 70, rot: 0 }
+  ],
+  editorial: [
+    { key: "baubles", x: 1010, y: 430, w: 170, rot: 0 },
+    { key: "pine-branch", x: 1030, y: 1050, w: 260, rot: 96 },
+    { key: "star", x: 372, y: 1370, w: 62, rot: -8 },
+    { key: "snow", x: 1000, y: 1470, w: 64, rot: 0 },
+    { key: "ribbon", x: 430, y: 260, w: 120, rot: 8 }
+  ],
+  arco: [
+    { key: "pine-branch", x: 60, y: 1300, w: 300, rot: -22 },
+    { key: "snow", x: 930, y: 600, w: 76, rot: 0 },
+    { key: "star", x: 130, y: 740, w: 62, rot: -10 },
+    { key: "baubles", x: 1000, y: 1330, w: 180, rot: 0 },
+    { key: "ornament", x: 80, y: 980, w: 74, rot: 0 },
+    { key: "candy-cane", x: 990, y: 1120, w: 100, rot: 14 }
+  ],
+  minimal: [
+    { key: "star", x: 940, y: 390, w: 52, rot: -8 },
+    { key: "snow", x: 120, y: 1330, w: 46, rot: 0 },
+    { key: "ribbon", x: 900, y: 1500, w: 90, rot: 6 }
+  ],
+  cartao: [
+    { key: "gift", x: 110, y: 1430, w: 170, rot: 6 },
+    { key: "candy-cane", x: 970, y: 1420, w: 130, rot: 12 },
+    { key: "star", x: 940, y: 470, w: 72, rot: -10 },
+    { key: "pine-branch", x: 10, y: 660, w: 280, rot: 18 },
+    { key: "snow", x: 160, y: 520, w: 58, rot: 0 }
+  ],
+  diagonal: [
+    { key: "bow", x: 880, y: 1010, w: 160, rot: 8 },
+    { key: "pine-branch", x: 40, y: 1060, w: 300, rot: -12 },
+    { key: "star", x: 986, y: 520, w: 58, rot: -6 },
+    { key: "snow", x: 140, y: 360, w: 62, rot: 0 },
+    { key: "gift", x: 930, y: 780, w: 130, rot: 4 }
+  ],
+  circulo: [
+    { key: "pine-branch", x: 10, y: 1080, w: 290, rot: 26 },
+    { key: "ornament", x: 1000, y: 880, w: 150, rot: 0 },
+    { key: "star", x: 960, y: 600, w: 74, rot: -8 },
+    { key: "snow", x: 120, y: 650, w: 64, rot: 0 },
+    { key: "tree", x: 960, y: 1330, w: 170, rot: 0 },
+    { key: "candy-cane", x: 130, y: 1290, w: 110, rot: -12 }
+  ]
+};
+
+function drawOrnament(ctx, asset, x, y, w, rot, opacity) {
+  if (!asset || !asset.img) return;
+  const h = w * (asset.ratio || 1);
+  ctx.save();
+  ctx.globalAlpha = opacity;
+  ctx.translate(x, y);
+  if (rot) ctx.rotate((rot * Math.PI) / 180);
+  ctx.drawImage(asset.img, -w / 2, -h / 2, w, h);
+  ctx.restore();
+}
+
+function decorate(ctx, S, layoutId) {
+  const level = Number(S.decoLevel) || 0;
+  if (!level || !S.assets) return;
+  const slots = (DECOR_SLOTS[layoutId] || []).filter(s => S.pal.deco.includes(s.key));
+  if (!slots.length) return;
+  const rnd = mulberry32((S.seed ^ 0x9E3779B9) >>> 0);
+  const shuffled = slots.slice();
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  const count = level === 1 ? Math.min(2, shuffled.length)
+    : level === 2 ? Math.min(4, shuffled.length)
+      : shuffled.length;
+  const scale = level === 1 ? 0.8 : level === 2 ? 0.94 : 1.04;
+  const opacity = level === 1 ? 0.72 : level === 2 ? 0.92 : 1;
+
+  shuffled.slice(0, count).forEach(slot => {
+    const asset = S.assets[slot.key];
+    if (!asset) return;
+    const wobble = (rnd() - 0.5) * 8;
+    const size = slot.w * scale * (0.92 + rnd() * 0.16);
+    drawOrnament(ctx, asset, slot.x, slot.y, size, slot.rot + wobble, opacity);
+  });
+
+  if (level >= 2) {
+    const sparkles = mulberry32((S.seed ^ 0x51ED270B) >>> 0);
+    ctx.save();
+    // só nas laterais: nunca sobre o produto nem sobre os textos
+    for (let i = 0; i < 10; i++) {
+      const left = i % 2 === 0;
+      const sx = left ? 46 + sparkles() * 74 : W - 46 - sparkles() * 74;
+      const sy = 280 + sparkles() * 1180;
+      ctx.globalAlpha = 0.26 + sparkles() * 0.28;
+      starShape(ctx, sx, sy, 4 + sparkles() * 5, S.pal.gold);
+    }
+    ctx.restore();
+  }
+}
+
+/* ---------------- layouts ---------------- */
+function layoutFaixa(ctx, S) {
+  const p = S.pal;
+  const t = S.texts;
+  drawPhoto(ctx, S.img, 0, 0, W, H, { focus: S.focus });
+
+  let g = ctx.createLinearGradient(0, 0, 0, 560);
+  g.addColorStop(0, "rgba(13,25,19,.60)");
+  g.addColorStop(1, "rgba(13,25,19,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, 560);
+
+  g = ctx.createLinearGradient(0, 820, 0, H);
+  g.addColorStop(0, "rgba(13,25,19,0)");
+  g.addColorStop(0.34, "rgba(13,25,19,.52)");
+  g.addColorStop(0.72, "rgba(11,21,17,.82)");
+  g.addColorStop(1, "rgba(9,18,14,.93)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 820, W, H - 820);
+
+  ctx.save();
+  ctx.strokeStyle = "rgba(255,253,248,.28)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(SAFE.left - 20, SAFE.top - 16, W - 2 * (SAFE.left - 20), SAFE.bottom - SAFE.top + 30);
+  ctx.restore();
+
+  brandMark(ctx, S, { x: SAFE.left, y: 264, size: 74, color: LIGHT });
+  priceChip(ctx, S, { x: SAFE.right, y: 266, align: "right", maxWidth: 360, h: 68 });
+
+  kicker(ctx, t.kicker, { x: SAFE.left, y: 990, color: "rgba(255,253,248,.82)" });
+  const title = textBlock(ctx, t.title, {
+    x: SAFE.left, y: 1032, size: 100, maxWidth: 800, color: LIGHT,
+    maxLines: 3, lineH: 1.02, minSize: 56, shadow: true
+  });
+  let y = 1032 + title.h;
+  if (t.subtitle) {
+    const sub = textBlock(ctx, t.subtitle, {
+      x: SAFE.left, y: y + 22, size: 34, maxWidth: 780, color: "rgba(255,253,248,.86)",
+      maxLines: 2, lineH: 1.34, minSize: 24, family: SANS, weight: 400
+    });
+    y = y + 22 + sub.h;
+  }
+  pill(ctx, t.cta, {
+    x: SAFE.left, y: Math.min(y + 34, 1472), bg: LIGHT, fg: "#1E3A2F", h: 82, size: 28, maxWidth: 720
+  });
+  footer(ctx, S, { y: 1588, color: "rgba(255,253,248,.70)" });
+  decorate(ctx, S, "faixa");
+}
+
+function layoutMoldura(ctx, S) {
+  const p = S.pal;
+  const t = S.texts;
+  bgBase(ctx, p);
+  patternDots(ctx, p, S.seed, { alpha: 0.13, gap: 72, r: 1.4 });
+
+  ctx.save();
+  ctx.strokeStyle = p.gold;
+  ctx.globalAlpha = 0.32;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(40, 40, W - 80, H - 80);
+  ctx.restore();
+
+  kicker(ctx, t.kicker, { x: W / 2, y: 268, align: "center", color: p.accent });
+  const title = textBlock(ctx, t.title, {
+    x: W / 2, y: 304, size: 86, maxWidth: 880, align: "center",
+    color: p.ink, maxLines: 2, lineH: 1.04, minSize: 52
+  });
+
+  const fx = 112, fy = 548, fw = W - 224, fh = 788;
+  ctx.save();
+  ctx.fillStyle = p.sheet;
+  roundRect(ctx, fx - 24, fy - 24, fw + 48, fh + 48, 10);
+  ctx.fill();
+  ctx.restore();
+  drawPhoto(ctx, S.img, fx, fy, fw, fh, { focus: S.focus, radius: 3 });
+  ctx.save();
+  ctx.strokeStyle = p.gold;
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(fx - 14, fy - 14, fw + 28, fh + 28);
+  ctx.globalAlpha = 0.55;
+  ctx.lineWidth = 1.1;
+  ctx.strokeRect(fx - 6, fy - 6, fw + 12, fh + 12);
+  ctx.restore();
+  if (t.price) {
+    pill(ctx, t.price, {
+      x: fx + fw - 26, y: fy + fh - 74, align: "right",
+      bg: p.accent, fg: p.onAccent, h: 56, size: 24, pad: 22, maxWidth: 300, family: SERIF
+    });
+  }
+
+  let y = 1392;
+  if (t.subtitle) {
+    const sub = textBlock(ctx, t.subtitle, {
+      x: W / 2, y, size: 30, maxWidth: 800, align: "center",
+      color: p.soft, maxLines: 2, lineH: 1.3, minSize: 22, family: SANS, weight: 400
+    });
+    y += sub.h + 18;
+  }
+  pill(ctx, t.cta, {
+    x: W / 2, y: Math.min(y, 1500), align: "center",
+    bg: p.accent, fg: p.onAccent, h: 62, size: 24, maxWidth: 720
+  });
+  footer(ctx, S, { y: 1588, align: "center" });
+  decorate(ctx, S, "moldura");
+}
+
+function layoutEditorial(ctx, S) {
+  const p = S.pal;
+  const t = S.texts;
+  const pw = 452;
+
+  bgBase(ctx, p);
+  patternDots(ctx, p, S.seed, { alpha: 0.1, gap: 58, r: 1.3 });
+  drawPhoto(ctx, S.img, pw, 0, W - pw, H, { focus: S.focus });
+
+  const g = ctx.createLinearGradient(pw, 0, pw + 150, 0);
+  g.addColorStop(0, "rgba(0,0,0,.20)");
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(pw, 0, 150, H);
+
+  ctx.fillStyle = p.sheet;
+  ctx.fillRect(0, 0, pw, H);
+  ctx.fillStyle = p.accent;
+  ctx.fillRect(0, 0, 8, H);
+
+  brandMark(ctx, S, { x: 62, y: 266, size: 64, sub: false });
+  kicker(ctx, t.kicker, { x: 62, y: 382, color: p.accent, size: 21, ls: 4.5 });
+  const title = textBlock(ctx, t.title, {
+    x: 62, y: 420, size: 76, maxWidth: 330, color: p.onSheet,
+    maxLines: 4, lineH: 1.05, minSize: 42
+  });
+  let y = 420 + title.h + 30;
+  ctx.save();
+  ctx.fillStyle = p.gold;
+  ctx.fillRect(62, y, 46, 3);
+  ctx.restore();
+  y += 30;
+  if (t.subtitle) {
+    const sub = textBlock(ctx, t.subtitle, {
+      x: 62, y, size: 27, maxWidth: 320, color: p.softOnSheet,
+      maxLines: 5, lineH: 1.42, minSize: 20, family: SANS, weight: 400
+    });
+    y += sub.h + 26;
+  }
+  if (t.price) {
+    pill(ctx, t.price, {
+      x: 62, y: Math.min(y, 1250), bg: p.accent, fg: p.onAccent,
+      h: 62, size: 25, pad: 24, maxWidth: 320, family: SERIF
+    });
+  }
+  pill(ctx, t.cta, {
+    x: 62, y: 1436, bg: p.onSheet, fg: p.sheet, h: 74, size: 24, pad: 26, maxWidth: 328
+  });
+
+  ctx.save();
+  ctx.fillStyle = p.softOnSheet;
+  ctx.font = `500 20px ${SANS}`;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  if ("letterSpacing" in ctx) ctx.letterSpacing = "1.2px";
+  const handle = S.contact?.handle ? "@" + String(S.contact.handle).replace(/^@/, "") : "";
+  const wa = S.contact?.whatsapp ? "WhatsApp " + S.contact.whatsapp : "";
+  let ly = 1552;
+  [handle, wa].filter(Boolean).forEach(line => {
+    let s = 20;
+    ctx.font = `500 ${s}px ${SANS}`;
+    while (ctx.measureText(line).width > 328 && s > 13) { s -= 1; ctx.font = `500 ${s}px ${SANS}`; }
+    ctx.fillText(line, 62, ly);
+    ly += 30;
+  });
+  ctx.restore();
+  decorate(ctx, S, "editorial");
+}
+
+function layoutArco(ctx, S) {
+  const p = S.pal;
+  const t = S.texts;
+  bgBase(ctx, p);
+  glow(ctx, W / 2, 700, 620, p.accent, p.dark ? 0.22 : 0.09);
+  patternDots(ctx, p, S.seed, { alpha: 0.1, gap: 74, r: 1.3 });
+
+  kicker(ctx, t.kicker, { x: W / 2, y: 268, align: "center", color: p.accent });
+  const title = textBlock(ctx, t.title, {
+    x: W / 2, y: 304, size: 82, maxWidth: 840, align: "center",
+    color: p.ink, maxLines: 2, lineH: 1.04, minSize: 48
+  });
+  const ax = 156, ay = Math.max(474, 304 + title.h + 26), aw = 768, ah = 1300 - ay;
+  ctx.save();
+  ctx.fillStyle = p.sheet;
+  pathFor(ctx, "arch", ax - 20, ay - 20, aw + 40, ah + 20, (aw + 40) / 2);
+  ctx.fill();
+  ctx.restore();
+
+  drawPhoto(ctx, S.img, ax, ay, aw, ah, { shape: "arch", radius: aw / 2, focus: S.focus });
+  ctx.save();
+  pathFor(ctx, "arch", ax, ay, aw, ah, aw / 2);
+  ctx.strokeStyle = p.gold;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.restore();
+
+  seal(ctx, S, { cx: 972, cy: 620, r: 86 });
+  priceChip(ctx, S, { x: 92, y: 600, align: "left", maxWidth: 330, h: 64 });
+
+  let y = 1342;
+  if (t.subtitle) {
+    const sub = textBlock(ctx, t.subtitle, {
+      x: W / 2, y, size: 32, maxWidth: 800, align: "center",
+      color: p.soft, maxLines: 2, lineH: 1.36, minSize: 23, family: SANS, weight: 400
+    });
+    y += sub.h + 24;
+  }
+  pill(ctx, t.cta, {
+    x: W / 2, y: Math.min(y, 1462), align: "center",
+    bg: p.accent, fg: p.onAccent, h: 76, size: 27, maxWidth: 720
+  });
+  footer(ctx, S, { y: 1588, align: "center" });
+  decorate(ctx, S, "arco");
+}
+
+function layoutMinimal(ctx, S) {
+  const p = S.pal;
+  const t = S.texts;
+  bgBase(ctx, p);
+  ctx.save();
+  ctx.strokeStyle = p.gold;
+  ctx.globalAlpha = 0.24;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(48, 48, W - 96, H - 96);
+  ctx.restore();
+
+  brandMark(ctx, S, { x: 84, y: 250, size: 48, sub: false });
+  kicker(ctx, t.kicker, { x: W / 2, y: 286, align: "center", color: p.accentOnSheet, size: 20, ls: 7 });
+  drawPhoto(ctx, S.img, 214, 356, 652, 780, { focus: S.focus });
+  ctx.save();
+  ctx.strokeStyle = p.gold;
+  ctx.globalAlpha = 0.7;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(214 - 12, 356 - 12, 652 + 24, 780 + 24);
+  ctx.restore();
+
+  const title = textBlock(ctx, t.title, {
+    x: W / 2, y: 1198, size: 88, maxWidth: 820, align: "center",
+    color: p.ink, maxLines: 2, lineH: 1.06, minSize: 52
+  });
+  let y = 1198 + title.h + 24;
+  ctx.save();
+  ctx.fillStyle = p.gold;
+  ctx.fillRect(W / 2 - 28, y, 56, 2);
+  ctx.restore();
+  y += 34;
+  if (t.subtitle) {
+    const sub = textBlock(ctx, t.subtitle, {
+      x: W / 2, y, size: 30, maxWidth: 720, align: "center",
+      color: p.soft, maxLines: 2, lineH: 1.4, minSize: 22, family: SANS, weight: 400
+    });
+    y += sub.h + 26;
+  }
+  if (t.price) {
+    const chip = pill(ctx, t.price, {
+      x: W / 2, y: Math.min(y, 1452), align: "center", bg: "transparent",
+      fg: p.ink, stroke: p.gold, h: 58, size: 24, pad: 22, maxWidth: 420, family: SERIF
+    });
+    y = Math.min(y, 1452) + chip.h + 16;
+  }
+  pill(ctx, t.cta, {
+    x: W / 2, y: Math.min(y, 1512), align: "center", bg: p.accent, fg: p.onAccent,
+    h: 62, size: 23, maxWidth: 640
+  });
+  footer(ctx, S, { y: 1596, align: "center" });
+  decorate(ctx, S, "minimal");
+}
+
+function layoutCartao(ctx, S) {
+  const p = S.pal;
+  const t = S.texts;
+  bgBase(ctx, p);
+  patternDots(ctx, p, S.seed, { alpha: 0.14, gap: 62, r: 1.5 });
+  glow(ctx, 880, 300, 520, p.accent, p.dark ? 0.2 : 0.08);
+
+  brandMark(ctx, S, { x: 84, y: 250, size: 48, sub: false });
+  kicker(ctx, t.kicker, { x: W / 2, y: 268, align: "center", color: p.accent });
+  const title = textBlock(ctx, t.title, {
+    x: W / 2, y: 304, size: 80, maxWidth: 840, align: "center",
+    color: p.ink, maxLines: 2, lineH: 1.05, minSize: 46
+  });
+
+  const cw = 748, ch = 796, cx = 540, cy = Math.max(930, 304 + title.h + 60 + ch / 2);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate((-3.2 * Math.PI) / 180);
+  ctx.shadowColor = "rgba(30,22,14,.28)";
+  ctx.shadowBlur = 48;
+  ctx.shadowOffsetY = 26;
+  ctx.fillStyle = p.sheet;
+  roundRect(ctx, -cw / 2, -ch / 2, cw, ch, 14);
+  ctx.fill();
+  ctx.shadowColor = "rgba(0,0,0,0)";
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+
+  const pad = 26;
+  const px = -cw / 2 + pad, py = -ch / 2 + pad, pw = cw - pad * 2, ph = ch - pad * 2;
+  ctx.save();
+  roundRect(ctx, px, py, pw, ph, 6);
+  ctx.clip();
+  drawCover(ctx, S.img, px, py, pw, ph, S.focus);
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalAlpha = 0.92;
+  ctx.fillStyle = p.gold;
+  roundRect(ctx, -70, -ch / 2 - 16, 140, 34, 4);
+  ctx.fill();
+  ctx.restore();
+  ctx.restore();
+
+  if (t.price) {
+    pill(ctx, t.price, {
+      x: cx - cw / 2 + 34, y: cy + ch / 2 - 62, bg: p.accent, fg: p.onAccent,
+      h: 56, size: 23, pad: 22, maxWidth: 300, family: SERIF
+    });
+  }
+
+  let y = cy + ch / 2 + 44;
+  if (t.subtitle) {
+    const sub = textBlock(ctx, t.subtitle, {
+      x: W / 2, y: Math.min(y, 1452), size: 30, maxWidth: 780, align: "center",
+      color: p.soft, maxLines: 2, lineH: 1.36, minSize: 22, family: SANS, weight: 400
+    });
+    y = Math.min(y, 1452) + sub.h + 22;
+  }
+  pill(ctx, t.cta, {
+    x: W / 2, y: Math.min(y, 1508), align: "center",
+    bg: p.accent, fg: p.onAccent, h: 66, size: 24, maxWidth: 700
+  });
+  footer(ctx, S, { y: 1596, align: "center" });
+  decorate(ctx, S, "cartao");
+}
+
+function layoutDiagonal(ctx, S) {
+  const p = S.pal;
+  const t = S.texts;
+  drawPhoto(ctx, S.img, 0, 0, W, 1240, { focus: S.focus });
+  const g = ctx.createLinearGradient(0, 800, 0, 1150);
+  g.addColorStop(0, "rgba(0,0,0,0)");
+  g.addColorStop(1, "rgba(0,0,0,.24)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 800, W, 440);
+
+  ctx.beginPath();
+  ctx.moveTo(0, 1198);
+  ctx.lineTo(W, 1074);
+  ctx.lineTo(W, H);
+  ctx.lineTo(0, H);
+  ctx.closePath();
+  ctx.fillStyle = p.sheet;
+  ctx.fill();
+  ctx.save();
+  ctx.strokeStyle = p.gold;
+  ctx.globalAlpha = 0.6;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 1198);
+  ctx.lineTo(W, 1074);
+  ctx.stroke();
+  ctx.restore();
+
+  brandMark(ctx, S, { x: SAFE.left, y: 264, size: 66, color: LIGHT, sub: false });
+  priceChip(ctx, S, { x: SAFE.right, y: 266, align: "right", maxWidth: 380 });
+
+  kicker(ctx, t.kicker, { x: SAFE.left, y: 1266, color: p.accentOnSheet });
+  const title = textBlock(ctx, t.title, {
+    x: SAFE.left, y: 1304, size: 82, maxWidth: 780, color: p.onSheet,
+    maxLines: 2, lineH: 1.05, minSize: 46
+  });
+  let y = 1304 + title.h + 20;
+  if (t.subtitle) {
+    const sub = textBlock(ctx, t.subtitle, {
+      x: SAFE.left, y, size: 29, maxWidth: 740, color: p.softOnSheet,
+      maxLines: 2, lineH: 1.36, minSize: 21, family: SANS, weight: 400
+    });
+    y += sub.h + 22;
+  }
+  pill(ctx, t.cta, {
+    x: SAFE.left, y: Math.min(y, 1524), bg: p.accent, fg: p.onAccent,
+    h: 74, size: 26, maxWidth: 720
+  });
+  decorate(ctx, S, "diagonal");
+}
+
+function layoutCirculo(ctx, S) {
+  const p = S.pal;
+  const t = S.texts;
+  bgBase(ctx, p);
+  glow(ctx, 540, 880, 640, p.dark ? p.accent : p.accent, p.dark ? 0.24 : 0.1);
+  patternDots(ctx, p, S.seed, { alpha: p.dark ? 0.14 : 0.09, gap: 76, r: 1.4 });
+
+  brandMark(ctx, S, { x: SAFE.left, y: 248, size: 48, sub: false });
+  kicker(ctx, t.kicker, { x: W / 2, y: 262, align: "center", color: p.accent });
+  const title = textBlock(ctx, t.title, {
+    x: W / 2, y: 298, size: 82, maxWidth: 860, align: "center",
+    color: p.ink, maxLines: 2, lineH: 1.05, minSize: 46
+  });
+  const cy = Math.max(860, 298 + title.h + 400);
+  const r = 312;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(540, cy, r + 44, 0, Math.PI * 2);
+  ctx.strokeStyle = p.gold;
+  ctx.globalAlpha = 0.3;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(540, cy, r + 18, 0, Math.PI * 2);
+  ctx.strokeStyle = p.gold;
+  ctx.globalAlpha = 0.75;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.restore();
+  drawPhoto(ctx, S.img, 540 - r, cy - r, r * 2, r * 2, { shape: "circle" });
+
+  let y = cy + r + 66;
+  if (t.subtitle) {
+    const sub = textBlock(ctx, t.subtitle, {
+      x: W / 2, y, size: 31, maxWidth: 780, align: "center",
+      color: p.soft, maxLines: 2, lineH: 1.36, minSize: 22, family: SANS, weight: 400
+    });
+    y += sub.h + 22;
+  }
+  if (t.price) {
+    pill(ctx, t.price, {
+      x: W / 2, y: Math.min(y, 1400), align: "center", bg: "transparent",
+      fg: p.ink, stroke: p.accent, h: 58, size: 24, pad: 22, maxWidth: 420, family: SERIF
+    });
+    y = Math.min(y, 1400) + 70;
+  }
+  pill(ctx, t.cta, {
+    x: W / 2, y: Math.min(y, 1470), align: "center",
+    bg: p.accent, fg: p.onAccent, h: 70, size: 25, maxWidth: 720
+  });
+  footer(ctx, S, { y: 1590, align: "center" });
+  decorate(ctx, S, "circulo");
+}
+
+const DRAW = {
+  faixa: layoutFaixa,
+  moldura: layoutMoldura,
+  editorial: layoutEditorial,
+  arco: layoutArco,
+  minimal: layoutMinimal,
+  cartao: layoutCartao,
+  diagonal: layoutDiagonal,
+  circulo: layoutCirculo
+};
+
+/* ---------------- render principal ---------------- */
+export function renderStory(canvas, opts) {
+  const {
+    img, themeId, layoutIndex = 0, decoLevel = 2, focus = "center",
+    texts = {}, assets = null, logo = null, seed = 1, contact = null
+  } = opts;
+  const theme = themeById(themeId);
+  const pal = theme.pal;
+  const layout = LAYOUTS[layoutIndex] || LAYOUTS[0];
+  const S = {
+    img, pal, assets, logo, focus, seed,
+    decoLevel: Number(decoLevel) || 0,
+    contact: contact || {},
+    texts: {
+      kicker: texts.kicker || theme.kicker,
+      title: texts.title || "",
+      subtitle: texts.subtitle || "",
+      cta: texts.cta || "",
+      price: texts.price || ""
+    }
+  };
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  (DRAW[layout.id] || layoutFaixa)(ctx, S);
+  ctx.restore();
+  return { theme: theme.id, layout: layout.id, layoutLabel: layout.label };
+}

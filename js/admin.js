@@ -4,6 +4,7 @@ import {
 } from "./db.js";
 import { IMGBB_DEFAULT_KEY, SEED_PRODUCTS, SEED_GALLERY, DEFAULT_CATEGORIES } from "./config.js";
 import { brl, brDate } from "./cart.js";
+import { mountStudio } from "./studio.js";
 
 const $ = s => document.querySelector(s);
 const B = "../";                                   // prefixo de imagens locais (a página está em /admin/)
@@ -118,6 +119,7 @@ const titles = {
   agenda: ["Agenda", "Encomendas por data e datas indisponíveis"],
   prod: ["Produtos", "Catálogo, preços e disponibilidade"],
   xmas: ["Campanha de Natal", "Destaques da vitrine de Natal"],
+  studio: ["Mundo Doce Studio", "Stories em lote: fotos, tema e download"],
   cat: ["Categorias", "Organização do cardápio"],
   gal: ["Galeria", "Fotos do site"],
   biz: ["Empresa", "Contato e texto institucional"],
@@ -144,7 +146,8 @@ function go(v) {
   $("#title").textContent = titles[v][0];
   $("#subtitle").textContent = titles[v][1];
   document.querySelectorAll("#menu button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
-  ({ dash, orders, agenda: agendaView, prod, xmas, cat, gal, biz, cfg })[v]();
+  const mount = { dash, orders, agenda: agendaView, prod, xmas, studio: () => mountStudio($("#view")), cat, gal, biz, cfg };
+  mount[v]();
 }
 
 const catNames = () => [...new Set([...C.map(c => c.name), ...P.map(p => p.category).filter(Boolean)])];

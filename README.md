@@ -14,8 +14,14 @@ js/db.js              camada Firestore (catálogo, pedidos e agenda)
 js/cart.js            carrinho, opções, mensagem do WhatsApp (testável em Node)
 js/site.js            site público          js/admin.js  painel
 css/style.css         site                  css/admin.css painel
+js/studio-engine.js   Mundo Doce Studio: motor de composição (Canvas 2D)
+js/studio-texts.js    textos automáticos por tema/objetivo
+js/studio-zip.js      gerador de ZIP sem dependências (store + CRC32)
+js/studio.js          Mundo Doce Studio: interface e fluxo
+css/studio.css        estilos do Studio
 assets/img/           fotos reais           assets/ornaments/ ilustrações de Natal (SVG)
 tests.mjs             testes (node tests.mjs)
+tests-studio.mjs      testes do Studio (node tests-studio.mjs)
 firestore.rules  firebase.json
 ```
 
@@ -38,6 +44,12 @@ python3 -m http.server 8000
 ```
 Site: http://localhost:8000 · Painel: http://localhost:8000/admin
 
+Testes (Node 18+, sem dependências):
+```
+node tests.mjs          # carrinho, preços e mensagem do WhatsApp
+node tests-studio.mjs   # layouts, textos automáticos, nomes de arquivo e ZIP
+```
+
 ## 3) Primeiro acesso ao painel
 - Usuário `admin` · Senha `acesso123` → troque em **Configurações → Acesso**.
 - Se o catálogo estiver vazio, use **Produtos → Importar catálogo inicial**.
@@ -56,6 +68,12 @@ Site: http://localhost:8000 · Painel: http://localhost:8000/admin
   categorias, disponibilidade e **tamanhos/opções** (`Rótulo | Preço` por linha).
 - **Campanha de Natal** — marca quais produtos aparecem em "Destaques da vitrine".
   Sem nenhum marcado, o site mostra os três primeiros com foto.
+- **Mundo Doce Studio** — gera Stories 1080×1920 em lote a partir das fotos, direto no
+  navegador (sem servidor, sem IA paga). Upload múltiplo/arrastar-e-soltar/pasta, tema
+  (Natal, Elegante, Promoção, Destaque, Minimalista), objetivo, textos opcionais com
+  preenchimento automático, 8 layouts alternados, decoração com os SVGs de Natal,
+  progresso real por imagem, galeria com zoom, regenerar individual, editor simples
+  (título/subtítulo/CTA/preço/layout/decoração/posição) e download PNG ou ZIP.
 - Categorias, Galeria (upload ImgBB), Empresa e Configurações seguem como antes.
 
 ## 5) Como funciona o pedido

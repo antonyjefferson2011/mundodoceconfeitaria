@@ -23,17 +23,37 @@ export function setQty(items, id, qty) {
 }
 export const removeItem = (items, id) => items.filter(i => i.id !== id);
 
-export function buildMessage(items) {
+// info: { name, notes } — ambos opcionais, vindos do formulário do pedido
+export function buildMessage(items, info = {}) {
+  const name = String(info.name || "").trim();
+  const notes = String(info.notes || "").trim();
   const lines = items.map(i => i.price > 0
     ? `${i.qty}x ${i.name} — ${clean(brl(i.price))} un. = ${clean(brl(itemSubtotal(i)))}`
     : `${i.qty}x ${i.name} — preço a combinar`);
-  let total = `Total: ${clean(brl(cartTotal(items)))}`;
-  if (hasUnpriced(items)) total += " (+ itens com preço a combinar)";
-  return ["Olá! Gostaria de fazer um pedido na Mundo Doce Confeitaria.", "", "Meu pedido:", "", ...lines, "", total, "",
-    "Gostaria de confirmar a disponibilidade e combinar a entrega ou retirada."].join("\n");
+  const sum = cartTotal(items);
+  let total = sum > 0 ? `Total: ${clean(brl(sum))}` : "Total: a combinar";
+  if (sum > 0 && hasUnpriced(items)) total += " (+ itens com preço a combinar)";
+  return [
+    "Olá! Gostaria de fazer uma encomenda de Natal na Mundo Doce Confeitaria.",
+    "",
+    ...(name ? [`Nome: ${name}`, ""] : []),
+    "Meu pedido:",
+    "",
+    ...lines,
+    "",
+    total,
+    ...(notes ? ["", "Observações:", notes] : []),
+    "",
+    "Gostaria de confirmar a disponibilidade e combinar a entrega ou retirada."
+  ].join("\n");
 }
 
-export function whatsappUrl(items, number = "5586999785285") {
+export function whatsappUrl(items, number = "5586999785285", info = {}) {
   if (!items.length) return null; // carrinho vazio não finaliza
-  return `https://wa.me/${number}?text=${encodeURIComponent(buildMessage(items))}`;
+  return `https://wa.me/${number}?text=${encodeURIComponent(buildMessage(items, info))}`;
+}
+
+// Conversa inicial para dúvidas e kits (sem itens)
+export function enquiryUrl(number = "5586999785285", text = "Olá! Queria conversar sobre uma encomenda de Natal na Mundo Doce Confeitaria.") {
+  return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
 }

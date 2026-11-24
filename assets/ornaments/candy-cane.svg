@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 230" fill="none">
+  <defs>
+    <mask id="caneMask">
+      <path d="M32 210V86a32 32 0 0 1 64 0v14" stroke="#fff" stroke-width="28" fill="none" stroke-linecap="round"/>
+    </mask>
+    <linearGradient id="caneShade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#000" stop-opacity=".08"/>
+      <stop offset=".35" stop-color="#000" stop-opacity="0"/>
+      <stop offset=".75" stop-color="#fff" stop-opacity=".25"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".1"/>
+    </linearGradient>
+  </defs>
+
+  <g mask="url(#caneMask)">
+    <rect width="100" height="230" fill="#F7EBDA"/>
+    <g stroke="#9B2230" stroke-width="11" stroke-linecap="butt">
+      <path d="M-40 70 40 210M-40 10 60 160M-20 -30 80 130M10 -50 110 110M50 -60 150 100M90 -60 190 90"/>
+    </g>
+    <rect width="100" height="230" fill="url(#caneShade)"/>
+  </g>
+  <path d="M32 210V86a32 32 0 0 1 64 0v14" stroke="#8C6B3C" stroke-opacity=".18" stroke-width="28.4" fill="none" stroke-linecap="round"/>
+  <path d="M26 150c-2-18-1-30 0-40" stroke="#fff" stroke-opacity=".5" stroke-width="5" stroke-linecap="round"/>
+</svg>

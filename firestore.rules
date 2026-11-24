@@ -1,12 +1,16 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Leitura pública do catálogo
+    // Leitura pública do catálogo e da agenda (o site precisa saber as datas indisponíveis)
     match /{col}/{id} { allow read: if col in ['products','categories','gallery']; }
     match /settings/business { allow read: if true; }
+    match /settings/agenda { allow read: if true; }
     // Escrita: como o painel usa login simples (sem Firebase Auth), a escrita precisa ficar aberta.
     // Veja o README (seção Segurança) para endurecer depois.
     match /{col}/{id} { allow write: if col in ['products','categories','gallery']; }
-    match /settings/{doc} { allow read, write: if doc in ['business','admin']; }
+    match /settings/{doc} { allow read, write: if doc in ['business','admin','agenda']; }
+
+    // Pedidos enviados pelo site (nome, contato, data desejada e itens).
+    match /orders/{id} { allow read, write: if true; }
   }
 }

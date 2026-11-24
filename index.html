@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mundo Doce Confeitaria — Bolos e doces para o seu Natal</title>
-<meta name="description" content="Edição de Natal da Mundo Doce Confeitaria: bolos, fatias e sobremesas feitos à mão. Escolha no cardápio e finalize a encomenda pelo WhatsApp.">
+<title>Mundo Doce Confeitaria — Encomende o bolo do seu Natal</title>
+<meta name="description" content="Escolha seu bolo, informe a data da celebração e envie a encomenda pelo WhatsApp. Bolos, fatias e sobremesas artesanais da Mundo Doce Confeitaria.">
 <link rel="canonical" href="https://mundodoceconfeitaria.vercel.app/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="Mundo Doce Confeitaria">
-<meta property="og:title" content="Mundo Doce Confeitaria — Bolos e doces para o seu Natal">
-<meta property="og:description" content="Bolos, fatias e sobremesas feitos à mão. Monte sua encomenda de Natal e finalize pelo WhatsApp.">
+<meta property="og:title" content="Mundo Doce Confeitaria — Encomende o bolo do seu Natal">
+<meta property="og:description" content="Bolos e doces artesanais com data marcada. Monte a encomenda, escolha o dia e finalize pelo WhatsApp.">
 <meta property="og:url" content="https://mundodoceconfeitaria.vercel.app/">
 <meta property="og:image" content="https://mundodoceconfeitaria.vercel.app/assets/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Mundo Doce Confeitaria — Edição de Natal">
-<meta name="twitter:description" content="Bolos, fatias e sobremesas artesanais. Encomende pelo WhatsApp.">
+<meta name="twitter:title" content="Mundo Doce Confeitaria — Encomende o bolo do seu Natal">
+<meta name="twitter:description" content="Escolha o doce, informe a data e envie a encomenda pelo WhatsApp.">
 <meta name="twitter:image" content="https://mundodoceconfeitaria.vercel.app/assets/img/og.jpg">
 <meta name="theme-color" content="#FBF6EE">
 <link rel="icon" href="assets/img/favicon.png">
@@ -33,8 +33,13 @@
   "url": "https://mundodoceconfeitaria.vercel.app/",
   "image": "https://mundodoceconfeitaria.vercel.app/assets/img/og.jpg",
   "telephone": "+5586999785285",
-  "description": "Confeitaria artesanal: bolos, fatias e sobremesas feitos à mão, com encomendas pelo WhatsApp.",
-  "sameAs": ["https://www.instagram.com/mundo_doce_confeitariartesanal/"]
+  "description": "Confeitaria artesanal: bolos, fatias e sobremesas feitos à mão, com encomendas e agendamento pelo WhatsApp.",
+  "sameAs": ["https://www.instagram.com/mundo_doce_confeitariartesanal/"],
+  "potentialAction": {
+    "@type": "OrderAction",
+    "target": "https://wa.me/5586999785285",
+    "deliveryMethod": ["http://purl.org/goodrelations/v1#DeliveryModeOwnFleet"]
+  }
 }
 </script>
 </head>
@@ -42,7 +47,7 @@
 
 <!-- faixa de aviso -->
 <div class="notice" id="notice">
-  <p><span class="notice-star" aria-hidden="true">✦</span> Encomendas de Natal abertas — <a id="noticeLink" target="_blank" rel="noopener">fale com a gente no WhatsApp</a></p>
+  <p><span class="notice-star" aria-hidden="true">✦</span> Encomendas de Natal com data marcada — <a id="noticeLink" target="_blank" rel="noopener">converse com a gente</a></p>
 </div>
 
 <header class="top" id="top">
@@ -54,10 +59,10 @@
 
     <nav id="nav" aria-label="Navegação principal">
       <a href="#cardapio">Cardápio</a>
+      <a href="#como-funciona">Como encomendar</a>
       <a href="#destaques">Destaques</a>
       <a href="#presentes">Presentes</a>
       <a href="#sobre">Sobre</a>
-      <a href="#galeria">Galeria</a>
       <a href="#contato">Contato</a>
     </nav>
 
@@ -75,24 +80,29 @@
 <main>
   <!-- HERO -->
   <section class="hero" id="inicio">
+    <img class="ornament ornament-baubles" src="assets/ornaments/baubles.svg" alt="" aria-hidden="true">
+    <img class="ornament ornament-cane" src="assets/ornaments/candy-cane.svg" alt="" aria-hidden="true" loading="lazy">
     <div class="wrap hero-inner">
       <div class="hero-copy">
         <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>Edição especial de Natal</p>
-        <h1>Bolos e doces para um <em>Natal</em> em família</h1>
-        <p class="hero-lead">Cada bolo sai daqui feito no dia, à mão, com receita de casa. Escolha na vitrine, monte sua encomenda e mande pelo WhatsApp. A gente acerta os detalhes com você.</p>
+        <h1>Encomende o bolo do seu <em>Natal</em></h1>
+        <p class="hero-lead">Escolha o doce, informe a data da sua celebração e envie o pedido pelo WhatsApp. A gente confirma a agenda e os detalhes com você antes de tudo.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#cardapio">Ver cardápio</a>
-          <a class="btn btn-outline" id="orderBtn" href="#contato" target="_blank" rel="noopener">Fazer encomenda</a>
+          <a class="btn btn-primary" href="#cardapio">Escolher meu bolo</a>
+          <a class="btn btn-outline" id="orderBtn" href="#contato" target="_blank" rel="noopener">Fazer uma encomenda</a>
         </div>
+        <p class="hero-note">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>
+          Encomendas com data marcada para retirada ou entrega
+        </p>
         <ul class="hero-facts">
-          <li>Feito à mão</li>
-          <li>Encomendas pelo WhatsApp</li>
-          <li>Entrega ou retirada a combinar</li>
+          <li>Feito no dia</li>
+          <li>Agenda confirmada no WhatsApp</li>
+          <li>Doces por encomenda</li>
         </ul>
       </div>
 
       <div class="hero-media">
-
         <figure class="hero-frame">
           <img id="heroImg" src="assets/img/bolo-1.jpg" alt="Naked cake red velvet com chantilly, morangos frescos e laço dourado" width="750" height="1000" fetchpriority="high">
         </figure>
@@ -102,6 +112,40 @@
         </figure>
         <span class="hero-seal" aria-hidden="true"><span>artesanal</span></span>
       </div>
+    </div>
+  </section>
+
+  <!-- COMO FUNCIONA -->
+  <section class="steps" id="como-funciona">
+    <img class="ornament ornament-pine-steps" src="assets/ornaments/pine-branch.svg" alt="" aria-hidden="true" loading="lazy">
+    <div class="wrap">
+      <header class="sec-head" data-reveal>
+        <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>Do cardápio à mesa</p>
+        <h2>Como funciona a encomenda</h2>
+        <p class="sec-sub">Quatro passos simples. Você escolhe, a gente confirma a data e combina os detalhes.</p>
+      </header>
+      <ol class="steps-list">
+        <li data-reveal>
+          <span class="step-n">1</span>
+          <h3>Escolha seu doce</h3>
+          <p>Veja o cardápio com fotos reais do que saiu da nossa cozinha.</p>
+        </li>
+        <li data-reveal>
+          <span class="step-n">2</span>
+          <h3>Monte o pedido</h3>
+          <p>Defina tamanho, quantidade e o que mais precisar para a sua festa.</p>
+        </li>
+        <li data-reveal>
+          <span class="step-n">3</span>
+          <h3>Informe a data</h3>
+          <p>Escolha o dia da retirada ou entrega e escreva suas observações.</p>
+        </li>
+        <li data-reveal>
+          <span class="step-n">4</span>
+          <h3>Envie pelo WhatsApp</h3>
+          <p>O pedido chega organizado. A data é confirmada por nós na conversa.</p>
+        </li>
+      </ol>
     </div>
   </section>
 
@@ -118,8 +162,8 @@
         <p id="aboutText">Confeitaria artesanal feita com carinho: bolos, fatias e sobremesas para adoçar seus momentos especiais.</p>
         <ul class="ticks">
           <li>Produção artesanal</li>
-          <li>Pedidos pelo WhatsApp</li>
-          <li>Doces sob encomenda</li>
+          <li>Encomendas pelo WhatsApp</li>
+          <li>Agenda de retirada e entrega</li>
         </ul>
       </div>
     </div>
@@ -127,11 +171,12 @@
 
   <!-- DESTAQUES -->
   <section class="featured" id="destaques">
+    <img class="ornament ornament-bow-featured" src="assets/ornaments/bow.svg" alt="" aria-hidden="true" loading="lazy">
     <div class="wrap">
       <header class="sec-head" data-reveal>
         <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>Escolhas da temporada</p>
         <h2>Destaques da vitrine</h2>
-        <p class="sec-sub">Alguns dos doces que estamos preparando para esta época do ano.</p>
+        <p class="sec-sub">Os doces que a gente está preparando para esta época — todos por encomenda.</p>
       </header>
       <div class="featured-grid" id="featuredGrid"></div>
     </div>
@@ -139,11 +184,13 @@
 
   <!-- CARDÁPIO -->
   <section class="shop" id="cardapio">
+    <img class="ornament ornament-ginger" src="assets/ornaments/gingerbread.svg" alt="" aria-hidden="true" loading="lazy">
+    <img class="ornament ornament-star-shop" src="assets/ornaments/star.svg" alt="" aria-hidden="true" loading="lazy">
     <div class="wrap">
       <header class="sec-head" data-reveal>
         <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>Vitrine de Natal</p>
         <h2>Cardápio</h2>
-        <p class="sec-sub">Bolos de festa, bolos caseiros e fatias. Escolha a quantidade e adicione ao pedido.</p>
+        <p class="sec-sub">Escolha o doce, o tamanho e a quantidade. O pedido segue com a data que você escolher.</p>
       </header>
 
       <div class="chips" id="chips" role="group" aria-label="Filtrar por categoria"></div>
@@ -163,7 +210,7 @@
         <p>Quer levar algo para a ceia, para o amigo secreto ou para agradecer alguém? A gente monta o conjunto com os doces do cardápio, no tamanho que você precisa.</p>
         <ul class="gift-list">
           <li><b>Montagem combinada</b><span>Você escolhe os doces, a gente ajusta as quantidades.</span></li>
-          <li><b>Sabores a combinar</b><span>Conte a ocasião e quantas pessoas vai receber.</span></li>
+          <li><b>Data combinada na conversa</b><span>Conte quando precisa e conferimos a agenda.</span></li>
           <li><b>Entrega ou retirada</b><span>Combinamos o melhor jeito na conversa.</span></li>
         </ul>
         <a class="btn btn-primary" id="giftBtn" target="_blank" rel="noopener">Montar meu kit no WhatsApp</a>
@@ -214,10 +261,13 @@
 
   <!-- CTA FINAL -->
   <section class="closing">
+    <img class="ornament ornament-tree" src="assets/ornaments/tree.svg" alt="" aria-hidden="true" loading="lazy">
+    <img class="ornament ornament-snow-a" src="assets/ornaments/snow.svg" alt="" aria-hidden="true" loading="lazy">
+    <img class="ornament ornament-snow-b" src="assets/ornaments/snow.svg" alt="" aria-hidden="true" loading="lazy">
     <div class="wrap closing-inner" data-reveal>
       <p class="eyebrow light"><span class="eyebrow-line" aria-hidden="true"></span>Vamos combinar</p>
       <h2>Vai encomendar para o Natal?</h2>
-      <p>Chame a gente no WhatsApp e conte a data, quantas pessoas vão receber e o que você imaginou. Voltamos com as opções do cardápio e o valor.</p>
+      <p>Chame a gente no WhatsApp e conte a data, quantas pessoas vão receber e o que você imaginou. Voltamos com as opções do cardápio, o valor e confirmamos a agenda.</p>
       <div class="closing-actions">
         <a class="btn btn-cream" id="closingBtn" target="_blank" rel="noopener">Falar no WhatsApp</a>
         <a class="btn btn-ghost-light" href="#cardapio">Rever o cardápio</a>
@@ -237,8 +287,8 @@
     </div>
     <nav class="footer-nav" aria-label="Links do rodapé">
       <a href="#cardapio">Cardápio</a>
+      <a href="#como-funciona">Como encomendar</a>
       <a href="#presentes">Presentes</a>
-      <a href="#galeria">Galeria</a>
       <a id="fWa" target="_blank" rel="noopener">WhatsApp</a>
       <a id="fIg" target="_blank" rel="noopener">Instagram</a>
     </nav>
@@ -251,7 +301,7 @@
 
 <!-- Gaveta do pedido -->
 <div class="overlay" id="overlay" hidden></div>
-<aside class="drawer" id="drawer" aria-hidden="true" aria-label="Seu pedido">
+<aside class="drawer" id="drawer" tabindex="-1" aria-hidden="true" aria-label="Seu pedido">
   <div class="drawer-head">
     <div>
       <h3>Seu pedido</h3>
@@ -262,21 +312,48 @@
     </button>
   </div>
 
-  <div class="drawer-body" id="cartList"></div>
+  <div class="drawer-body">
+    <div id="cartList"></div>
+
+    <form class="order-form" id="orderForm" novalidate>
+      <p class="form-title">Dados da encomenda</p>
+      <div class="field-grid">
+        <label for="orderDate">Data desejada</label>
+        <input id="orderDate" type="date" name="date" required>
+        <label class="check-line" for="orderNoDate">
+          <input type="checkbox" id="orderNoDate" name="nodate">
+          <span>Ainda não sei a data, quero combinar</span>
+        </label>
+
+        <label for="orderFulfillment">Retirada ou entrega</label>
+        <select id="orderFulfillment" name="fulfillment">
+          <option value="Retirada">Retirada</option>
+          <option value="Entrega">Entrega</option>
+          <option value="A combinar">A combinar</option>
+        </select>
+
+        <label for="orderName">Seu nome</label>
+        <input id="orderName" type="text" name="name" autocomplete="name" placeholder="Como podemos te chamar?" maxlength="80" required>
+
+        <label for="orderPhone">WhatsApp / telefone</label>
+        <input id="orderPhone" type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="(86) 90000-0000" maxlength="24" required>
+
+        <label for="orderNotes">Observações <span>(opcional)</span></label>
+        <textarea id="orderNotes" name="notes" rows="2" maxlength="400" placeholder="Recheio, quantidade de pessoas, endereço de entrega…"></textarea>
+      </div>
+      <p class="form-hint" id="dateWarning" hidden></p>
+    </form>
+  </div>
 
   <div class="drawer-foot">
-    <div class="order-fields">
-      <label for="orderName">Seu nome</label>
-      <input id="orderName" type="text" name="name" autocomplete="name" placeholder="Como podemos te chamar?" maxlength="80">
-      <label for="orderNotes">Observações <span>(opcional)</span></label>
-      <textarea id="orderNotes" name="notes" rows="2" maxlength="400" placeholder="Data, recheio, entrega ou retirada…"></textarea>
-    </div>
     <div class="total-row"><span>Total</span><strong id="cartTotal">R$ 0,00</strong></div>
     <p class="cart-note" id="cartNote" hidden>Itens “sob consulta” têm o valor combinado no WhatsApp.</p>
+    <p class="order-summary" id="orderSummary"></p>
     <button class="wa-btn" id="finish" disabled>
       <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M16.04 3C9.4 3 4 8.4 4 15.03c0 2.12.55 4.19 1.6 6.01L4 28l7.16-1.88a12 12 0 0 0 4.88 1.03C22.67 27.15 28 21.75 28 15.1 28 8.4 22.68 3 16.04 3Zm0 21.9c-1.55 0-3.07-.4-4.4-1.2l-.32-.19-4.25 1.11 1.14-4.14-.2-.33a9.9 9.9 0 0 1-1.52-5.27c0-5.5 4.5-9.97 10.03-9.97 5.5 0 9.97 4.5 9.97 10.03 0 5.5-4.5 9.96-10.45 9.96Zm5.5-7.46c-.3-.15-1.78-.88-2.06-.98-.28-.1-.48-.15-.68.15-.2.3-.78.98-.96 1.18-.17.2-.35.23-.65.08-.3-.15-1.27-.47-2.42-1.5-.9-.8-1.5-1.78-1.67-2.08-.18-.3-.02-.46.13-.6.14-.13.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.38-.02-.53-.08-.15-.68-1.65-.93-2.25-.25-.6-.5-.5-.68-.5h-.58c-.2 0-.53.08-.8.38-.28.3-1.05 1.03-1.05 2.5s1.08 2.9 1.23 3.1c.15.2 2.1 3.2 5.1 4.5.72.3 1.28.5 1.7.63.72.23 1.37.2 1.88.12.58-.08 1.78-.73 2.03-1.43.25-.7.25-1.3.18-1.43-.08-.13-.28-.2-.58-.35Z"/></svg>
-      <span>Finalizar pedido pelo WhatsApp</span>
+      <span>Enviar pedido pelo WhatsApp</span>
     </button>
+    <p class="send-note">O envio é uma solicitação de encomenda. A confeitaria confirma a disponibilidade da data na conversa.</p>
     <button class="link-btn" id="clearCart">Limpar pedido</button>
   </div>
 </aside>

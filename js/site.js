@@ -2,7 +2,7 @@ import { listSafe, getBusiness, getAgenda, createOrder, imgSrc, esc } from "./db
 import { SEED_PRODUCTS, SEED_GALLERY, DEFAULT_CATEGORIES } from "./config.js";
 import {
   brl, brDate, addItem, setQty, removeItem, cartTotal, cartCount, hasUnpriced,
-  itemSubtotal, whatsappUrl, enquiryUrl, orderCode
+  itemSubtotal, whatsappUrl, orderCode
 } from "./cart.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -82,11 +82,6 @@ function applyBusiness() {
   $("#fWa").href = wa;
   $("#fWa").textContent = "WhatsApp";
   $("#yr").textContent = new Date().getFullYear();
-
-  $("#orderBtn").href = enquiryUrl(biz.whatsapp, "Olá! Queria fazer uma encomenda de Natal na Mundo Doce Confeitaria. Gostaria de saber as opções e as datas disponíveis.");
-  $("#noticeLink").href = enquiryUrl(biz.whatsapp, "Olá! Vi no site que as encomendas de Natal estão abertas. Queria consultar uma data.");
-  $("#giftBtn").href = enquiryUrl(biz.whatsapp, "Olá! Queria montar um kit de Natal com os doces da Mundo Doce. Pode me ajudar?");
-  $("#closingBtn").href = enquiryUrl(biz.whatsapp, "Olá! Queria encomendar doces para o Natal. Podemos combinar a data?");
 
   const hero = products.find(p => p.image);
   if (hero) {
@@ -211,7 +206,7 @@ function renderCart() {
       </div>`).join("")
     : `<div class="empty">
         <p>Seu pedido está vazio.<br>Escolha um doce no cardápio para começar.</p>
-        <a class="btn btn-primary" href="#cardapio" id="goShop">Ver cardápio</a>
+        <a class="btn btn-primary" href="#cardapio" id="goShop">Ir para o cardápio</a>
       </div>`;
 
   renderSummary();

@@ -4,10 +4,12 @@ import assert from "node:assert";
 import { writeFileSync } from "node:fs";
 import {
   W, H, SAFE, LAYOUTS, THEMES, OBJECTIVES,
-  wrapText, coverRect, slugify, storyFilename, formatPrice, pickLayout, hashString
+  wrapText, coverRect, slugify, storyFilename, formatPrice, pickLayout, hashString,
+  catalogGrid, CATALOG_STYLES, textStyleOpts, layoutById
 } from "./js/studio-engine.js";
 import { autoCopy, COPY } from "./js/studio-texts.js";
 import { createZip, crc32 } from "./js/studio-zip.js";
+import { buildCatalogHtml, safeLink, escapeHtml } from "./js/studio-catalog.js";
 
 /* ---------- formato ---------- */
 assert.equal(W, 1080);
@@ -95,3 +97,56 @@ assert.equal(zip[0], 0x50); assert.equal(zip[1], 0x4B); // PK
 writeFileSync("/tmp/mundo-doce-test.zip", zip);
 console.log(`ZIP de teste: ${zip.length} bytes`);
 console.log("OK studio — layouts, textos, recorte, nomes e ZIP");
+
+/* ---------- catálogo de bolos ---------- */
+assert(LAYOUTS.length >= 10, "novos layouts comerciais");
+assert(layoutById("cartaz") >= 0 && layoutById("banner") >= 0, "layout cartaz e faixa de festa");
+assert.equal(CATALOG_STYLES.length, 3, "três estilos de catálogo");
+
+const g1 = catalogGrid(1);
+assert.equal(g1.cols, 1); assert.equal(g1.rows, 1);
+const g4 = catalogGrid(4);
+assert.equal(g4.cols, 2); assert.equal(g4.rows, 2); assert.equal(g4.cells.length, 4);
+const g5 = catalogGrid(5);
+assert.equal(g5.cols, 3); assert.equal(g5.rows, 2);
+const g9 = catalogGrid(9);
+assert.equal(g9.cols, 3); assert.equal(g9.rows, 3); assert.equal(g9.cells.length, 9);
+assert.equal(catalogGrid(99).cells.length, 9, "no máximo 9 bolos");
+for (const cell of g9.cells) {
+  assert(cell.x >= SAFE.left - 1e-9 && cell.x + cell.w <= SAFE.right + 1e-9, "célula dentro da área segura");
+  assert(cell.y >= SAFE.top && cell.y + cell.h <= SAFE.bottom + 1e-9, "linha dentro da área segura");
+}
+
+/* ---------- estilo de texto do editor ---------- */
+const styled = textStyleOpts(
+  { role: "title", x: 100, y: 200, size: 50, align: "left", maxWidth: 400 },
+  { title: { scale: 1.5, color: "#FFFFFF", align: "center", dy: 20 } }
+);
+assert.equal(styled.size, 75);
+assert.equal(styled.y, 220);
+assert.equal(styled.align, "center");
+assert.equal(styled.x, 300, "alinhamento central mantém a área de texto");
+assert.equal(styled.color, "#FFFFFF");
+assert.equal(textStyleOpts({ role: "title", x: 1, y: 2, size: 10 }, {}).size, 10);
+
+/* ---------- catálogo HTML com links reais ---------- */
+assert.equal(safeLink("javascript:alert(1)"), "", "bloqueia javascript:");
+assert.equal(safeLink("http://exemplo.com/x"), "http://exemplo.com/x");
+assert(safeLink("https://wa.me/5586999999999?text=Oi").startsWith("https://wa.me/"), "aceita WhatsApp");
+assert.equal(escapeHtml('<b>"x"</b>'), "&lt;b&gt;&quot;x&quot;&lt;/b&gt;");
+const html = buildCatalogHtml({
+  title: "Nosso cardápio",
+  subtitle: "Bolos de Natal",
+  business: { whatsapp: "5586999785285", instagram: "mundo_doce_confeitariartesanal" },
+  items: [
+    { name: "Bolo de Chocolate", price: "R$ 90,00", link: "https://wa.me/5586999785285?text=Bolo", img: "data:image/jpeg;base64,AAA" },
+    { name: "Bolo sem link", price: "" }
+  ]
+});
+assert(html.includes("Bolo de Chocolate"), "nome no catálogo");
+assert(html.includes("https://wa.me/5586999785285?text=Bolo"), "link informado aparece");
+assert(!html.includes("Bolo%20sem%20link"), "não inventa link para quem não tem");
+assert(html.includes("R$ 90,00"), "preço informado aparece");
+assert(!html.includes("R$ 0,00"), "não inventa preço");
+assert(html.indexOf("target=\"_blank\"") >= 0);
+console.log("OK catálogo — grade adaptável, estilos e links");

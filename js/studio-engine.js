@@ -96,7 +96,9 @@ export const LAYOUTS = [
   { id: "minimal", label: "Minimal com respiro" },
   { id: "cartao", label: "Cartão inclinado" },
   { id: "diagonal", label: "Banda diagonal" },
-  { id: "circulo", label: "Círculo em destaque" }
+  { id: "circulo", label: "Círculo em destaque" },
+  { id: "cartaz", label: "Cartaz com etiqueta" },
+  { id: "banner", label: "Faixa de festa" }
 ];
 
 export const FOCUS_OPTIONS = [
@@ -208,6 +210,91 @@ export function formatPrice(value) {
     return "R$ " + num.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
   return raw;
+}
+
+/* ---------------- estilos de texto por papel ---------------- */
+// O editor permite mudar tamanho, cor, alinhamento e posição vertical de
+// cada texto sem recompor o layout do zero. O ajuste é aplicado no momento
+// em que o texto é desenhado.
+let ACTIVE_STYLE = null;
+
+export function textStyleOpts(o, style = ACTIVE_STYLE) {
+  const st = o.role && style ? style[o.role] : null;
+  if (!st) return o;
+  const out = { ...o };
+  delete out.role;
+  const scale = Number(st.scale);
+  if (scale && out.size) {
+    out.size = Math.max(10, Math.round(out.size * Math.max(0.55, Math.min(1.7, scale))));
+  }
+  if (st.color) out.color = st.color;
+  if (st.align && ["left", "center", "right"].includes(st.align) && st.align !== (out.align || "left")) {
+    const width = out.maxWidth || 700;
+    const a0 = out.align || "left";
+    const left = a0 === "center" ? out.x - width / 2 : a0 === "right" ? out.x - width : out.x;
+    out.align = st.align;
+    out.x = st.align === "center" ? left + width / 2 : st.align === "right" ? left + width : left;
+  }
+  const dy = Number(st.dy);
+  if (dy) out.y += Math.max(-420, Math.min(420, dy));
+  return out;
+}
+
+export const TEXT_ROLES = ["title", "subtitle", "cta", "price", "kicker"];
+
+/* ---------------- textos extras ---------------- */
+function drawExtras(ctx, S) {
+  const list = Array.isArray(S.extras) ? S.extras : [];
+  if (!list.length) return;
+  const p = S.pal;
+  const span = SAFE.right - SAFE.left;
+  list.forEach(extra => {
+    const text = String(extra?.text || "").trim();
+    if (!text) return;
+    const size = Math.max(16, Math.min(150, Number(extra.size) || 44));
+    const align = ["left", "center", "right"].includes(extra.align) ? extra.align : "left";
+    const nx = Math.max(0, Math.min(1, Number(extra.x)));
+    const ny = Math.max(0, Math.min(1, Number(extra.y)));
+    const maxWidth = Math.min(880, span);
+    let x = SAFE.left + nx * span;
+    if (align === "center") x = Math.min(SAFE.right - maxWidth / 2, Math.max(SAFE.left + maxWidth / 2, x));
+    else if (align === "right") x = Math.min(SAFE.right, Math.max(SAFE.left + maxWidth, x));
+    else x = Math.min(SAFE.right - maxWidth, Math.max(SAFE.left, x));
+    const y = Math.min(SAFE.bottom - 40, Math.max(SAFE.top, SAFE.top + ny * (SAFE.bottom - SAFE.top)));
+
+    let tx = x;
+    let ty = y;
+    let color = extra.color;
+    // Sem cor escolhida, o texto vira uma etiqueta clara: legível em foto ou fundo claro.
+    if (!color) {
+      ctx.save();
+      ctx.font = `600 ${size}px ${SERIF}`;
+      const wrap = wrapText(m => ctx.measureText(m).width, text, maxWidth, 4);
+      const widest = wrap.lines.reduce((max, line) => Math.max(max, ctx.measureText(line).width), 0);
+      const padX = 26;
+      const padY = 16;
+      const lh = Math.round(size * 1.16);
+      const bw = Math.min(maxWidth, widest + padX * 2);
+      const bh = wrap.lines.length * lh + padY * 2;
+      const bx = align === "center" ? x - bw / 2 : align === "right" ? x - bw : x;
+      const by = Math.min(SAFE.bottom - bh - 8, Math.max(SAFE.top, y - padY));
+      roundRect(ctx, bx, by, bw, bh, 12);
+      ctx.fillStyle = "rgba(255,253,248,.92)";
+      ctx.fill();
+      ctx.restore();
+      tx = bx + padX;
+      ty = by + padY;
+      color = p.onSheet;
+    }
+
+    textBlock(ctx, text, {
+      x: tx, y: ty, size, maxWidth,
+      align: extra.color ? align : "left",
+      color,
+      family: SERIF, weight: 600, lineH: 1.16, maxLines: 4,
+      minSize: Math.max(15, Math.round(size * 0.55))
+    });
+  });
 }
 
 /* ---------------- carregamento ---------------- */
@@ -350,6 +437,7 @@ function drawPhoto(ctx, img, x, y, w, h, opts = {}) {
 
 function textBlock(ctx, text, o) {
   if (!text || !String(text).trim()) return { h: 0, size: 0, lines: [] };
+  o = textStyleOpts(o);
   const {
     x, y, size, maxWidth, family = SERIF, weight = 600, color = "#000",
     align = "left", lineH = 1.12, maxLines = 2, minSize, ls = 0,
@@ -388,6 +476,14 @@ function textBlock(ctx, text, o) {
 
 function kicker(ctx, text, o) {
   if (!text) return;
+  const st = o.role && ACTIVE_STYLE ? ACTIVE_STYLE[o.role] : null;
+  if (st) {
+    o = { ...o };
+    const scale = Number(st.scale);
+    if (scale) o.size = Math.max(13, Math.round((o.size || 24) * Math.max(0.55, Math.min(1.7, scale))));
+    if (st.color) o.color = st.color;
+    if (st.dy) o.y += Math.max(-300, Math.min(300, Number(st.dy) || 0));
+  }
   const { x, y, color, align = "left", size = 24, ls = 6, weight = 600 } = o;
   ctx.save();
   let s = size;
@@ -407,6 +503,8 @@ function kicker(ctx, text, o) {
 
 function pill(ctx, text, o) {
   if (!text) return { w: 0, h: 0, x: o.x, y: o.y };
+  o = textStyleOpts(o);
+  if (o.color) o.fg = o.color;
   const {
     x, y, h = 82, size = 29, maxWidth = 620, bg, fg, align = "left",
     pad = 34, ls = 0.5, weight = 600, family = SANS, stroke = null
@@ -523,7 +621,7 @@ function priceChip(ctx, S, opts = {}) {
   const p = S.pal;
   const { x, y, align = "left", maxWidth = 480, h = 70 } = opts;
   return pill(ctx, price, {
-    x, y, h, size: 29, pad: 28, align, maxWidth,
+    role: "price", x, y, h, size: 29, pad: 28, align, maxWidth,
     bg: opts.bg || p.accent, fg: opts.fg || p.onAccent, family: SERIF, weight: 600
   });
 }
@@ -650,6 +748,21 @@ const DECOR_SLOTS = {
     { key: "snow", x: 120, y: 650, w: 64, rot: 0 },
     { key: "tree", x: 960, y: 1330, w: 170, rot: 0 },
     { key: "candy-cane", x: 130, y: 1290, w: 110, rot: -12 }
+  ],
+  cartaz: [
+    { key: "gingerbread", x: 985, y: 470, w: 130, rot: 10 },
+    { key: "pine-branch", x: 60, y: 1420, w: 320, rot: -18 },
+    { key: "baubles", x: 1000, y: 1380, w: 170, rot: 0 },
+    { key: "star", x: 120, y: 1120, w: 66, rot: -10 },
+    { key: "candy-cane", x: 990, y: 1120, w: 110, rot: 14 }
+  ],
+  banner: [
+    { key: "pine-branch", x: 40, y: 300, w: 280, rot: 14 },
+    { key: "baubles", x: 1010, y: 330, w: 180, rot: 0 },
+    { key: "star", x: 940, y: 620, w: 62, rot: -8 },
+    { key: "gingerbread", x: 120, y: 620, w: 110, rot: -8 },
+    { key: "bow", x: 940, y: 1350, w: 140, rot: 6 },
+    { key: "gift", x: 120, y: 1350, w: 140, rot: -6 }
   ]
 };
 
@@ -688,6 +801,20 @@ function decorate(ctx, S, layoutId) {
     const size = slot.w * scale * (0.92 + rnd() * 0.16);
     drawOrnament(ctx, asset, slot.x, slot.y, size, slot.rot + wobble, opacity);
   });
+
+  // Nível festivo: pequenos enfeites extras nas bordas, longe do centro.
+  if (level >= 3) {
+    const corners = [
+      { x: 74, y: 306, w: 74 }, { x: 1008, y: 306, w: 74 },
+      { x: 74, y: 1524, w: 66 }, { x: 1008, y: 1524, w: 66 }
+    ];
+    corners.forEach((c, i) => {
+      const key = S.pal.deco[(i * 3 + 1) % S.pal.deco.length];
+      const asset = S.assets[key];
+      if (!asset) return;
+      drawOrnament(ctx, asset, c.x, c.y, c.w, (rnd() - 0.5) * 24, 0.9);
+    });
+  }
 
   if (level >= 2) {
     const sparkles = mulberry32((S.seed ^ 0x51ED270B) >>> 0);
@@ -733,20 +860,24 @@ function layoutFaixa(ctx, S) {
   brandMark(ctx, S, { x: SAFE.left, y: 264, size: 74, color: LIGHT });
   priceChip(ctx, S, { x: SAFE.right, y: 266, align: "right", maxWidth: 360, h: 68 });
 
-  kicker(ctx, t.kicker, { x: SAFE.left, y: 990, color: "rgba(255,253,248,.82)" });
+  kicker(ctx, t.kicker, {
+    role: "kicker", x: SAFE.left, y: 990, color: "rgba(255,253,248,.82)" });
   const title = textBlock(ctx, t.title, {
+    role: "title",
     x: SAFE.left, y: 1032, size: 100, maxWidth: 800, color: LIGHT,
     maxLines: 3, lineH: 1.02, minSize: 56, shadow: true
   });
   let y = 1032 + title.h;
   if (t.subtitle) {
     const sub = textBlock(ctx, t.subtitle, {
+      role: "subtitle",
       x: SAFE.left, y: y + 22, size: 34, maxWidth: 780, color: "rgba(255,253,248,.86)",
       maxLines: 2, lineH: 1.34, minSize: 24, family: SANS, weight: 400
     });
     y = y + 22 + sub.h;
   }
   pill(ctx, t.cta, {
+    role: "cta",
     x: SAFE.left, y: Math.min(y + 34, 1472), bg: LIGHT, fg: "#1E3A2F", h: 82, size: 28, maxWidth: 720
   });
   footer(ctx, S, { y: 1588, color: "rgba(255,253,248,.70)" });
@@ -766,8 +897,10 @@ function layoutMoldura(ctx, S) {
   ctx.strokeRect(40, 40, W - 80, H - 80);
   ctx.restore();
 
-  kicker(ctx, t.kicker, { x: W / 2, y: 268, align: "center", color: p.accent });
+  kicker(ctx, t.kicker, {
+    role: "kicker", x: W / 2, y: 268, align: "center", color: p.accent });
   const title = textBlock(ctx, t.title, {
+    role: "title",
     x: W / 2, y: 304, size: 86, maxWidth: 880, align: "center",
     color: p.ink, maxLines: 2, lineH: 1.04, minSize: 52
   });
@@ -789,6 +922,7 @@ function layoutMoldura(ctx, S) {
   ctx.restore();
   if (t.price) {
     pill(ctx, t.price, {
+      role: "price",
       x: fx + fw - 26, y: fy + fh - 74, align: "right",
       bg: p.accent, fg: p.onAccent, h: 56, size: 24, pad: 22, maxWidth: 300, family: SERIF
     });
@@ -797,12 +931,14 @@ function layoutMoldura(ctx, S) {
   let y = 1392;
   if (t.subtitle) {
     const sub = textBlock(ctx, t.subtitle, {
+      role: "subtitle",
       x: W / 2, y, size: 30, maxWidth: 800, align: "center",
       color: p.soft, maxLines: 2, lineH: 1.3, minSize: 22, family: SANS, weight: 400
     });
     y += sub.h + 18;
   }
   pill(ctx, t.cta, {
+    role: "cta",
     x: W / 2, y: Math.min(y, 1500), align: "center",
     bg: p.accent, fg: p.onAccent, h: 62, size: 24, maxWidth: 720
   });
@@ -831,8 +967,10 @@ function layoutEditorial(ctx, S) {
   ctx.fillRect(0, 0, 8, H);
 
   brandMark(ctx, S, { x: 62, y: 266, size: 64, sub: false });
-  kicker(ctx, t.kicker, { x: 62, y: 382, color: p.accent, size: 21, ls: 4.5 });
+  kicker(ctx, t.kicker, {
+    role: "kicker", x: 62, y: 382, color: p.accent, size: 21, ls: 4.5 });
   const title = textBlock(ctx, t.title, {
+    role: "title",
     x: 62, y: 420, size: 76, maxWidth: 330, color: p.onSheet,
     maxLines: 4, lineH: 1.05, minSize: 42
   });
@@ -844,6 +982,7 @@ function layoutEditorial(ctx, S) {
   y += 30;
   if (t.subtitle) {
     const sub = textBlock(ctx, t.subtitle, {
+      role: "subtitle",
       x: 62, y, size: 27, maxWidth: 320, color: p.softOnSheet,
       maxLines: 5, lineH: 1.42, minSize: 20, family: SANS, weight: 400
     });
@@ -851,11 +990,13 @@ function layoutEditorial(ctx, S) {
   }
   if (t.price) {
     pill(ctx, t.price, {
+      role: "price",
       x: 62, y: Math.min(y, 1250), bg: p.accent, fg: p.onAccent,
       h: 62, size: 25, pad: 24, maxWidth: 320, family: SERIF
     });
   }
   pill(ctx, t.cta, {
+    role: "cta",
     x: 62, y: 1436, bg: p.onSheet, fg: p.sheet, h: 74, size: 24, pad: 26, maxWidth: 328
   });
 
@@ -886,8 +1027,10 @@ function layoutArco(ctx, S) {
   glow(ctx, W / 2, 700, 620, p.accent, p.dark ? 0.22 : 0.09);
   patternDots(ctx, p, S.seed, { alpha: 0.1, gap: 74, r: 1.3 });
 
-  kicker(ctx, t.kicker, { x: W / 2, y: 268, align: "center", color: p.accent });
+  kicker(ctx, t.kicker, {
+    role: "kicker", x: W / 2, y: 268, align: "center", color: p.accent });
   const title = textBlock(ctx, t.title, {
+    role: "title",
     x: W / 2, y: 304, size: 82, maxWidth: 840, align: "center",
     color: p.ink, maxLines: 2, lineH: 1.04, minSize: 48
   });
@@ -912,12 +1055,14 @@ function layoutArco(ctx, S) {
   let y = 1342;
   if (t.subtitle) {
     const sub = textBlock(ctx, t.subtitle, {
+      role: "subtitle",
       x: W / 2, y, size: 32, maxWidth: 800, align: "center",
       color: p.soft, maxLines: 2, lineH: 1.36, minSize: 23, family: SANS, weight: 400
     });
     y += sub.h + 24;
   }
   pill(ctx, t.cta, {
+    role: "cta",
     x: W / 2, y: Math.min(y, 1462), align: "center",
     bg: p.accent, fg: p.onAccent, h: 76, size: 27, maxWidth: 720
   });
@@ -937,7 +1082,8 @@ function layoutMinimal(ctx, S) {
   ctx.restore();
 
   brandMark(ctx, S, { x: 84, y: 250, size: 48, sub: false });
-  kicker(ctx, t.kicker, { x: W / 2, y: 286, align: "center", color: p.accentOnSheet, size: 20, ls: 7 });
+  kicker(ctx, t.kicker, {
+    role: "kicker", x: W / 2, y: 286, align: "center", color: p.accentOnSheet, size: 20, ls: 7 });
   drawPhoto(ctx, S.img, 214, 356, 652, 780, { focus: S.focus });
   ctx.save();
   ctx.strokeStyle = p.gold;
@@ -947,6 +1093,7 @@ function layoutMinimal(ctx, S) {
   ctx.restore();
 
   const title = textBlock(ctx, t.title, {
+    role: "title",
     x: W / 2, y: 1198, size: 88, maxWidth: 820, align: "center",
     color: p.ink, maxLines: 2, lineH: 1.06, minSize: 52
   });
@@ -958,6 +1105,7 @@ function layoutMinimal(ctx, S) {
   y += 34;
   if (t.subtitle) {
     const sub = textBlock(ctx, t.subtitle, {
+      role: "subtitle",
       x: W / 2, y, size: 30, maxWidth: 720, align: "center",
       color: p.soft, maxLines: 2, lineH: 1.4, minSize: 22, family: SANS, weight: 400
     });
@@ -965,12 +1113,14 @@ function layoutMinimal(ctx, S) {
   }
   if (t.price) {
     const chip = pill(ctx, t.price, {
+      role: "price",
       x: W / 2, y: Math.min(y, 1452), align: "center", bg: "transparent",
       fg: p.ink, stroke: p.gold, h: 58, size: 24, pad: 22, maxWidth: 420, family: SERIF
     });
     y = Math.min(y, 1452) + chip.h + 16;
   }
   pill(ctx, t.cta, {
+    role: "cta",
     x: W / 2, y: Math.min(y, 1512), align: "center", bg: p.accent, fg: p.onAccent,
     h: 62, size: 23, maxWidth: 640
   });
@@ -986,8 +1136,10 @@ function layoutCartao(ctx, S) {
   glow(ctx, 880, 300, 520, p.accent, p.dark ? 0.2 : 0.08);
 
   brandMark(ctx, S, { x: 84, y: 250, size: 48, sub: false });
-  kicker(ctx, t.kicker, { x: W / 2, y: 268, align: "center", color: p.accent });
+  kicker(ctx, t.kicker, {
+    role: "kicker", x: W / 2, y: 268, align: "center", color: p.accent });
   const title = textBlock(ctx, t.title, {
+    role: "title",
     x: W / 2, y: 304, size: 80, maxWidth: 840, align: "center",
     color: p.ink, maxLines: 2, lineH: 1.05, minSize: 46
   });
@@ -1024,6 +1176,7 @@ function layoutCartao(ctx, S) {
 
   if (t.price) {
     pill(ctx, t.price, {
+      role: "price",
       x: cx - cw / 2 + 34, y: cy + ch / 2 - 62, bg: p.accent, fg: p.onAccent,
       h: 56, size: 23, pad: 22, maxWidth: 300, family: SERIF
     });
@@ -1032,12 +1185,14 @@ function layoutCartao(ctx, S) {
   let y = cy + ch / 2 + 44;
   if (t.subtitle) {
     const sub = textBlock(ctx, t.subtitle, {
+      role: "subtitle",
       x: W / 2, y: Math.min(y, 1452), size: 30, maxWidth: 780, align: "center",
       color: p.soft, maxLines: 2, lineH: 1.36, minSize: 22, family: SANS, weight: 400
     });
     y = Math.min(y, 1452) + sub.h + 22;
   }
   pill(ctx, t.cta, {
+    role: "cta",
     x: W / 2, y: Math.min(y, 1508), align: "center",
     bg: p.accent, fg: p.onAccent, h: 66, size: 24, maxWidth: 700
   });
@@ -1076,20 +1231,24 @@ function layoutDiagonal(ctx, S) {
   brandMark(ctx, S, { x: SAFE.left, y: 264, size: 66, color: LIGHT, sub: false });
   priceChip(ctx, S, { x: SAFE.right, y: 266, align: "right", maxWidth: 380 });
 
-  kicker(ctx, t.kicker, { x: SAFE.left, y: 1266, color: p.accentOnSheet });
+  kicker(ctx, t.kicker, {
+    role: "kicker", x: SAFE.left, y: 1266, color: p.accentOnSheet });
   const title = textBlock(ctx, t.title, {
+    role: "title",
     x: SAFE.left, y: 1304, size: 82, maxWidth: 780, color: p.onSheet,
     maxLines: 2, lineH: 1.05, minSize: 46
   });
   let y = 1304 + title.h + 20;
   if (t.subtitle) {
     const sub = textBlock(ctx, t.subtitle, {
+      role: "subtitle",
       x: SAFE.left, y, size: 29, maxWidth: 740, color: p.softOnSheet,
       maxLines: 2, lineH: 1.36, minSize: 21, family: SANS, weight: 400
     });
     y += sub.h + 22;
   }
   pill(ctx, t.cta, {
+    role: "cta",
     x: SAFE.left, y: Math.min(y, 1524), bg: p.accent, fg: p.onAccent,
     h: 74, size: 26, maxWidth: 720
   });
@@ -1104,8 +1263,10 @@ function layoutCirculo(ctx, S) {
   patternDots(ctx, p, S.seed, { alpha: p.dark ? 0.14 : 0.09, gap: 76, r: 1.4 });
 
   brandMark(ctx, S, { x: SAFE.left, y: 248, size: 48, sub: false });
-  kicker(ctx, t.kicker, { x: W / 2, y: 262, align: "center", color: p.accent });
+  kicker(ctx, t.kicker, {
+    role: "kicker", x: W / 2, y: 262, align: "center", color: p.accent });
   const title = textBlock(ctx, t.title, {
+    role: "title",
     x: W / 2, y: 298, size: 82, maxWidth: 860, align: "center",
     color: p.ink, maxLines: 2, lineH: 1.05, minSize: 46
   });
@@ -1132,6 +1293,7 @@ function layoutCirculo(ctx, S) {
   let y = cy + r + 66;
   if (t.subtitle) {
     const sub = textBlock(ctx, t.subtitle, {
+      role: "subtitle",
       x: W / 2, y, size: 31, maxWidth: 780, align: "center",
       color: p.soft, maxLines: 2, lineH: 1.36, minSize: 22, family: SANS, weight: 400
     });
@@ -1139,17 +1301,134 @@ function layoutCirculo(ctx, S) {
   }
   if (t.price) {
     pill(ctx, t.price, {
+      role: "price",
       x: W / 2, y: Math.min(y, 1400), align: "center", bg: "transparent",
       fg: p.ink, stroke: p.accent, h: 58, size: 24, pad: 22, maxWidth: 420, family: SERIF
     });
     y = Math.min(y, 1400) + 70;
   }
   pill(ctx, t.cta, {
+    role: "cta",
     x: W / 2, y: Math.min(y, 1470), align: "center",
     bg: p.accent, fg: p.onAccent, h: 70, size: 25, maxWidth: 720
   });
   footer(ctx, S, { y: 1590, align: "center" });
   decorate(ctx, S, "circulo");
+}
+
+function layoutCartaz(ctx, S) {
+  const p = S.pal;
+  const t = S.texts;
+  drawPhoto(ctx, S.img, 0, 0, W, H, { focus: S.focus });
+
+  const top = ctx.createLinearGradient(0, 0, 0, 620);
+  top.addColorStop(0, "rgba(12,22,17,.42)");
+  top.addColorStop(1, "rgba(12,22,17,0)");
+  ctx.fillStyle = top;
+  ctx.fillRect(0, 0, W, 620);
+  const bottom = ctx.createLinearGradient(0, 1320, 0, H);
+  bottom.addColorStop(0, "rgba(12,22,17,0)");
+  bottom.addColorStop(1, "rgba(10,18,14,.72)");
+  ctx.fillStyle = bottom;
+  ctx.fillRect(0, 1320, W, H - 1320);
+
+  ctx.save();
+  ctx.shadowColor = "rgba(20,14,8,.35)";
+  ctx.shadowBlur = 44;
+  ctx.shadowOffsetY = 20;
+  ctx.fillStyle = p.sheet;
+  roundRect(ctx, 62, 242, 700, 648, 16);
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.fillStyle = p.accent;
+  roundRect(ctx, 62, 242, 700, 14, 7);
+  ctx.fill();
+  ctx.restore();
+
+  brandMark(ctx, S, { x: 96, y: 288, size: 44, sub: false });
+  kicker(ctx, t.kicker, { role: "kicker", x: 98, y: 366, color: p.accentOnSheet, size: 20, ls: 5 });
+  const title = textBlock(ctx, t.title, {
+    role: "title", x: 96, y: 404, size: 74, maxWidth: 610, color: p.onSheet,
+    maxLines: 3, lineH: 1.04, minSize: 42
+  });
+  let y = 404 + title.h + 18;
+  if (t.subtitle) {
+    const sub = textBlock(ctx, t.subtitle, {
+      role: "subtitle", x: 96, y, size: 27, maxWidth: 590, color: p.softOnSheet,
+      maxLines: 3, lineH: 1.36, minSize: 20, family: SANS, weight: 400
+    });
+    y += sub.h + 16;
+  }
+  if (t.price) {
+    pill(ctx, t.price, {
+      role: "price", x: 96, y: Math.min(y + 8, 806), bg: p.accent, fg: p.onAccent,
+      h: 62, size: 25, pad: 24, maxWidth: 320, family: SERIF
+    });
+  }
+
+  seal(ctx, S, { cx: 946, cy: 520, r: 84 });
+  pill(ctx, t.cta, {
+    role: "cta", x: SAFE.left, y: 1452, bg: LIGHT, fg: "#1E3A2F",
+    h: 78, size: 27, maxWidth: 700
+  });
+  footer(ctx, S, { y: 1588, color: "rgba(255,253,248,.74)" });
+  decorate(ctx, S, "cartaz");
+}
+
+function layoutBanner(ctx, S) {
+  const p = S.pal;
+  const t = S.texts;
+  bgBase(ctx, p);
+  patternDots(ctx, p, S.seed, { alpha: p.dark ? 0.14 : 0.1, gap: 68, r: 1.4 });
+
+  ctx.save();
+  ctx.fillStyle = p.sheet;
+  ctx.fillRect(0, 0, W, 704);
+  ctx.restore();
+  ctx.save();
+  ctx.fillStyle = p.accent;
+  ctx.fillRect(0, 694, W, 10);
+  ctx.restore();
+
+  brandMark(ctx, S, { x: SAFE.left, y: 250, size: 46, sub: false });
+  kicker(ctx, t.kicker, { role: "kicker", x: W / 2, y: 324, align: "center", color: p.accentOnSheet, size: 22, ls: 6 });
+  const title = textBlock(ctx, t.title, {
+    role: "title", x: W / 2, y: 366, size: 86, maxWidth: 860, align: "center",
+    color: p.onSheet, maxLines: 2, lineH: 1.02, minSize: 48
+  });
+  if (t.subtitle) {
+    textBlock(ctx, t.subtitle, {
+      role: "subtitle", x: W / 2, y: 366 + title.h + 18, size: 27, maxWidth: 780,
+      align: "center", color: p.softOnSheet, maxLines: 2, lineH: 1.32, minSize: 20,
+      family: SANS, weight: 400
+    });
+  }
+
+  drawPhoto(ctx, S.img, 0, 704, W, 760, { focus: S.focus });
+  ctx.save();
+  ctx.strokeStyle = p.gold;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(24, 728, W - 48, 712);
+  ctx.restore();
+
+  if (t.price) {
+    ctx.save();
+    ctx.fillStyle = "rgba(10,18,14,.42)";
+    ctx.fillRect(0, 1390, W, 74);
+    ctx.restore();
+    pill(ctx, t.price, {
+      role: "price", x: W / 2, y: 1400, align: "center", bg: p.accent, fg: p.onAccent,
+      h: 58, size: 24, pad: 24, maxWidth: 340, family: SERIF
+    });
+  }
+
+  pill(ctx, t.cta, {
+    role: "cta", x: W / 2, y: 1494, align: "center", bg: p.accent, fg: p.onAccent,
+    h: 68, size: 25, maxWidth: 700
+  });
+  footer(ctx, S, { y: 1590, align: "center" });
+  decorate(ctx, S, "banner");
 }
 
 const DRAW = {
@@ -1160,30 +1439,34 @@ const DRAW = {
   minimal: layoutMinimal,
   cartao: layoutCartao,
   diagonal: layoutDiagonal,
-  circulo: layoutCirculo
+  circulo: layoutCirculo,
+  cartaz: layoutCartaz,
+  banner: layoutBanner
 };
 
 /* ---------------- render principal ---------------- */
 export function renderStory(canvas, opts) {
   const {
     img, themeId, layoutIndex = 0, decoLevel = 2, focus = "center",
-    texts = {}, assets = null, logo = null, seed = 1, contact = null
+    texts = {}, assets = null, logo = null, seed = 1, contact = null,
+    style = null, extras = [], label = ""
   } = opts;
   const theme = themeById(themeId);
   const pal = theme.pal;
   const layout = LAYOUTS[layoutIndex] || LAYOUTS[0];
   const S = {
-    img, pal, assets, logo, focus, seed,
-    decoLevel: Number(decoLevel) || 0,
+    img, pal, assets, logo, focus, seed, extras: Array.isArray(extras) ? extras : [],
+    decoLevel: decoLevel == null ? 2 : Number(decoLevel) || 0,
     contact: contact || {},
     texts: {
       kicker: texts.kicker || theme.kicker,
-      title: texts.title || "",
+      title: texts.title || label || "",
       subtitle: texts.subtitle || "",
       cta: texts.cta || "",
       price: texts.price || ""
     }
   };
+  ACTIVE_STYLE = style && typeof style === "object" ? style : null;
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d");
@@ -1191,5 +1474,163 @@ export function renderStory(canvas, opts) {
   ctx.save();
   (DRAW[layout.id] || layoutFaixa)(ctx, S);
   ctx.restore();
+  drawExtras(ctx, S);
+  ACTIVE_STYLE = null;
   return { theme: theme.id, layout: layout.id, layoutLabel: layout.label };
+}
+
+/* ---------------- catálogo: tabela de 9 bolos ---------------- */
+export const CATALOG_STYLES = [
+  { id: "classico", label: "Clássico" },
+  { id: "festivo", label: "Festivo" },
+  { id: "escuro", label: "Verde escuro" }
+];
+
+const CATALOG_AREA = { x: SAFE.left, right: SAFE.right, top: 508, bottom: 1560 };
+
+// Grade que se adapta à quantidade de bolos: 1, 2×2 ou 3×3.
+// Sempre dentro da área segura do Story e sem criar espaços com produtos falsos.
+export function catalogGrid(count) {
+  const n = Math.max(1, Math.min(9, Number(count) || 1));
+  const cols = n === 1 ? 1 : n <= 4 ? 2 : 3;
+  const rows = Math.ceil(n / cols);
+  const gap = 18;
+  const width = CATALOG_AREA.right - CATALOG_AREA.x;
+  const height = CATALOG_AREA.bottom - CATALOG_AREA.top;
+  const cw = (width - gap * (cols - 1)) / cols;
+  const rawH = (height - gap * (rows - 1)) / rows;
+  const ch = Math.min(rawH, 520);
+  const totalH = ch * rows + gap * (rows - 1);
+  const y0 = CATALOG_AREA.top + Math.max(0, (height - totalH) / 2);
+  const cells = Array.from({ length: n }, (_, i) => {
+    const c = i % cols;
+    const r = Math.floor(i / cols);
+    return {
+      x: CATALOG_AREA.x + c * (cw + gap),
+      y: y0 + r * (ch + gap),
+      w: cw,
+      h: ch,
+      cols,
+      rows
+    };
+  });
+  return { cols, rows, cells, gap, x: CATALOG_AREA.x, y: y0, w: width, h: totalH };
+}
+
+export function renderCatalog(canvas, opts = {}) {
+  const {
+    items = [], title = "", subtitle = "", themeId = "natal",
+    styleId = "classico", assets = null, logo = null, seed = 7, contact = null
+  } = opts;
+
+  const theme = themeById(themeId);
+  const dark = styleId === "escuro";
+  const base = theme.pal;
+  const p = dark
+    ? { ...base, bg: "#10322A", bg2: "#0B2720" }
+    : base;
+  const list = (Array.isArray(items) ? items : [])
+    .filter(it => it && (it.img || String(it.name || "").trim()))
+    .slice(0, 9);
+
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  bgBase(ctx, p);
+  patternDots(ctx, p, seed, { alpha: dark ? 0.15 : 0.09, gap: 70, r: 1.3 });
+
+  const headInk = dark ? LIGHT : p.ink;
+  const headSoft = dark ? "rgba(251,243,227,.74)" : p.soft;
+
+  brandMark(ctx, { pal: p, logo }, { x: SAFE.left, y: 246, size: 44, color: headInk, sub: false });
+  kicker(ctx, theme.kicker, { x: SAFE.left, y: 306, color: dark ? p.gold : p.accent, size: 19, ls: 5 });
+  const heading = String(title || "Nosso cardápio de bolos").trim();
+  const headTitle = textBlock(ctx, heading, {
+    x: W / 2, y: 344, size: 56, maxWidth: 900, align: "center",
+    color: headInk, maxLines: 2, lineH: 1.04, minSize: 36
+  });
+  if (String(subtitle || "").trim()) {
+    textBlock(ctx, subtitle, {
+      x: W / 2, y: 344 + headTitle.h + 12, size: 23, maxWidth: 820,
+      align: "center", color: headSoft, maxLines: 1, lineH: 1.3,
+      minSize: 17, family: SANS, weight: 400
+    });
+  }
+
+  if (assets && theme.pal.deco.includes("bow")) {
+    drawOrnament(ctx, assets.bow, 970, 268, 96, 8, 0.95);
+  }
+
+  const grid = catalogGrid(list.length || 1);
+  if (!list.length) {
+    textBlock(ctx, "Adicione fotos e nomes para montar o catálogo.", {
+      x: W / 2, y: 900, size: 30, maxWidth: 700, align: "center",
+      color: headSoft, maxLines: 2, family: SANS, weight: 400
+    });
+  }
+
+  list.forEach((it, i) => {
+    const cell = grid.cells[i];
+    if (!cell) return;
+    const cardFill = dark ? "#FBF3E3" : p.sheet;
+    const onCard = dark ? "#123228" : p.onSheet;
+    const softCard = dark ? "rgba(18,50,40,.66)" : p.softOnSheet;
+
+    ctx.save();
+    ctx.shadowColor = "rgba(20,14,8,.16)";
+    ctx.shadowBlur = 22;
+    ctx.shadowOffsetY = 8;
+    roundRect(ctx, cell.x, cell.y, cell.w, cell.h, 14);
+    ctx.fillStyle = cardFill;
+    ctx.fill();
+    ctx.restore();
+
+    if (styleId === "festivo") {
+      ctx.save();
+      roundRect(ctx, cell.x, cell.y, cell.w, cell.h, 14);
+      ctx.clip();
+      ctx.fillStyle = p.accent;
+      ctx.fillRect(cell.x, cell.y, cell.w, 6);
+      ctx.restore();
+    }
+
+    const nameSize = grid.cols === 3 ? 19 : grid.cols === 2 ? 22 : 26;
+    const nameH = Math.round(nameSize * 1.16) * 2;
+    const priceH = it.price ? 30 : 0;
+    const pad = 11;
+    const side = Math.max(70, Math.min(cell.w - pad * 2, cell.h - nameH - priceH - 34, grid.cols === 1 ? 560 : 360));
+    const contentH = side + 12 + nameH + (priceH ? priceH + 4 : 0);
+    const x0 = cell.x + (cell.w - side) / 2;
+    const y0 = cell.y + Math.max(10, (cell.h - contentH) / 2);
+
+    if (it.img) {
+      drawPhoto(ctx, it.img, x0, y0, side, side, { radius: 9, focus: it.focus || "center" });
+    } else {
+      ctx.save();
+      roundRect(ctx, x0, y0, side, side, 9);
+      ctx.fillStyle = dark ? "#EADFCB" : p.bg2;
+      ctx.fill();
+      starShape(ctx, x0 + side / 2, y0 + side / 2, Math.min(26, side * 0.12), p.gold);
+      ctx.restore();
+    }
+
+    let ty = y0 + side + 14;
+    if (String(it.name || "").trim()) {
+      const name = textBlock(ctx, it.name, {
+        x: cell.x + cell.w / 2, y: ty, size: nameSize, maxWidth: cell.w - 22,
+        align: "center", color: onCard, maxLines: 2, lineH: 1.14, minSize: 14
+      });
+      ty += name.h + 6;
+    }
+    if (it.price) {
+      pill(ctx, it.price, {
+        x: cell.x + cell.w / 2, y: Math.min(ty, cell.y + cell.h - priceH - 8),
+        align: "center", bg: p.accent, fg: p.onAccent,
+        h: priceH || 28, size: grid.cols === 3 ? 17 : 19, pad: 13, maxWidth: cell.w - 18, family: SERIF
+      });
+    }
+  });
+
+  footer(ctx, { pal: p, contact: contact || {} }, { y: 1588, align: "center", color: dark ? "rgba(251,243,227,.7)" : p.soft });
+  return { count: list.length, cols: grid.cols, rows: grid.rows };
 }

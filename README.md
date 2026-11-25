@@ -17,6 +17,7 @@ css/style.css         site                  css/admin.css painel
 js/studio-engine.js   Mundo Doce Studio: motor de composição (Canvas 2D)
 js/studio-texts.js    textos automáticos por tema/objetivo
 js/studio-zip.js      gerador de ZIP sem dependências (store + CRC32)
+js/studio-catalog.js  catálogo HTML compartilhável (links por bolo)
 js/studio.js          Mundo Doce Studio: interface e fluxo
 css/studio.css        estilos do Studio
 assets/img/           fotos reais           assets/ornaments/ ilustrações de Natal (SVG)
@@ -47,7 +48,7 @@ Site: http://localhost:8000 · Painel: http://localhost:8000/admin
 Testes (Node 18+, sem dependências):
 ```
 node tests.mjs          # carrinho, preços e mensagem do WhatsApp
-node tests-studio.mjs   # layouts, textos automáticos, nomes de arquivo e ZIP
+node tests-studio.mjs   # layouts, textos, nomes, ZIP, grade do catálogo e links
 ```
 
 ## 3) Primeiro acesso ao painel
@@ -68,15 +69,29 @@ node tests-studio.mjs   # layouts, textos automáticos, nomes de arquivo e ZIP
   categorias, disponibilidade e **tamanhos/opções** (`Rótulo | Preço` por linha).
 - **Campanha de Natal** — marca quais produtos aparecem em "Destaques da vitrine".
   Sem nenhum marcado, o site mostra os três primeiros com foto.
-- **Mundo Doce Studio** — gera Stories 1080×1920 em lote a partir das fotos, direto no
-  navegador (sem servidor, sem IA paga). Upload múltiplo/arrastar-e-soltar/pasta, tema
-  (Natal, Elegante, Promoção, Destaque, Minimalista), objetivo, textos opcionais com
-  preenchimento automático, 8 layouts alternados, decoração com os SVGs de Natal,
-  progresso real por imagem, galeria com zoom, regenerar individual, editor simples
-  (título/subtítulo/CTA/preço/layout/decoração/posição) e download PNG ou ZIP.
+- **Mundo Doce Studio** — duas ferramentas no mesmo lugar, tudo no navegador
+  (sem servidor, sem IA paga):
+  - **Stories em lote** — uma arte 1080×1920 por foto. Upload múltiplo/arrastar-e-soltar/
+    pasta, tema, objetivo, textos opcionais com preenchimento automático, 10 layouts
+    alternados (incluindo cartaz e faixa de festa), decoração natalina variada por arte,
+    progresso real, galeria com zoom, regenerar individual, download PNG ou ZIP.
+  - **Editor de textos** — depois de gerar, editar título, subtítulo, chamada, preço,
+    nome do produto e texto pequeno; mostrar/ocultar cada texto; mudar tamanho, cor,
+    alinhamento e posição; adicionar textos livres com etiqueta legível; alterar layout/
+    decoração/recorte; voltar ao layout original. A prévia e o PNG usam a mesma composição.
+  - **Tabela de 9 bolos** — catálogo vertical com até 9 bolos (foto, nome, preço e link
+    de encomenda por bolo). A grade se adapta de 1 a 9 itens, respeita a área segura e não
+    exibe preço ou link não informados. Exporta o banner em PNG e um catálogo HTML
+    autocontido, com as fotos embutidas e os links clicáveis para compartilhar.
 - Categorias, Galeria (upload ImgBB), Empresa e Configurações seguem como antes.
 
 ## 5) Como funciona o pedido
+
+O site tem dois caminhos principais: **Ir para o cardápio** (navegação, no topo e nas
+seções) e **Finalizar pedido** (na gaveta do pedido, que monta a mensagem completa e
+abre o WhatsApp). Os botões repetidos de WhatsApp espalhados pelas seções foram
+removidos; o contato direto continua na seção **Contato** e no rodapé.
+
 1. Cliente escolhe produto (e tamanho, quando cadastrado), quantidade e adiciona ao pedido.
 2. No carrinho informa **data desejada** (ou marca "quero combinar"), retirada/entrega,
    nome, WhatsApp e observações.

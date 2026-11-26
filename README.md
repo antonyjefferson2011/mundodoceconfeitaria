@@ -20,6 +20,7 @@ js/studio-zip.js      gerador de ZIP sem dependências (store + CRC32)
 js/studio-catalog.js  catálogo HTML compartilhável (links por bolo)
 js/studio.js          Mundo Doce Studio: interface e fluxo
 css/studio.css        estilos do Studio
+css/polish.css        camada de polimento visual do site público
 assets/img/           fotos reais           assets/ornaments/ ilustrações de Natal (SVG)
 tests.mjs             testes (node tests.mjs)
 tests-studio.mjs      testes do Studio (node tests-studio.mjs)

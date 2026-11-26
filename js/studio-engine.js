@@ -70,6 +70,94 @@ export const THEMES = [
       gold: "#C3B8A4", dark: false,
       deco: ["star", "snow"]
     }
+  },
+  {
+    id: "rosa", label: "Rosa algodão-doce", kicker: "Mundo Doce",
+    swatch: ["#D6336C", "#FFE9F0", "#5A1F3A"],
+    pal: {
+      bg: "#FFE9F0", bg2: "#FAD1E0", sheet: "#FFF8FB", onSheet: "#5A1F3A",
+      softOnSheet: "rgba(90,31,58,.70)", accentOnSheet: "#D6336C",
+      ink: "#5A1F3A", soft: "rgba(90,31,58,.70)", accent: "#D6336C", onAccent: "#FFFFFF",
+      gold: "#D9A84C", dark: false,
+      deco: ["star","bow","ribbon","snow"]
+    }
+  },
+  {
+    id: "morango", label: "Morango", kicker: "Feito com carinho",
+    swatch: ["#E63957", "#FFF0F0", "#7A1626"],
+    pal: {
+      bg: "#FFF0F0", bg2: "#FFD6D6", sheet: "#FFFAFA", onSheet: "#7A1626",
+      softOnSheet: "rgba(122,22,38,.70)", accentOnSheet: "#E63957",
+      ink: "#7A1626", soft: "rgba(122,22,38,.70)", accent: "#E63957", onAccent: "#FFFFFF",
+      gold: "#E0A93B", dark: false,
+      deco: ["star","bow","ribbon","snow"]
+    }
+  },
+  {
+    id: "chocolate", label: "Chocolate", kicker: "Delícias da casa",
+    swatch: ["#E8B96A", "#3B2218", "#FFF1E0"],
+    pal: {
+      bg: "#3B2218", bg2: "#2A1810", sheet: "#FFF4E6", onSheet: "#3B2218",
+      softOnSheet: "rgba(59,34,24,.70)", accentOnSheet: "#E8B96A",
+      ink: "#FFF1E0", soft: "rgba(255,241,224,.76)", accent: "#E8B96A", onAccent: "#3B2218",
+      gold: "#E8B96A", dark: true,
+      deco: ["star","bow","ribbon","snow"]
+    }
+  },
+  {
+    id: "lavanda", label: "Lavanda", kicker: "Doces para celebrar",
+    swatch: ["#7A4FD0", "#F1EAFB", "#3F2A6B"],
+    pal: {
+      bg: "#F1EAFB", bg2: "#E2D6F5", sheet: "#FDFBFF", onSheet: "#3F2A6B",
+      softOnSheet: "rgba(63,42,107,.70)", accentOnSheet: "#7A4FD0",
+      ink: "#3F2A6B", soft: "rgba(63,42,107,.70)", accent: "#7A4FD0", onAccent: "#FFFFFF",
+      gold: "#C9A24E", dark: false,
+      deco: ["star","bow","ribbon","snow"]
+    }
+  },
+  {
+    id: "menta", label: "Menta fresca", kicker: "Sabor de festa",
+    swatch: ["#1FA37A", "#E6F6EF", "#14513D"],
+    pal: {
+      bg: "#E6F6EF", bg2: "#CDEBDD", sheet: "#FBFFFD", onSheet: "#14513D",
+      softOnSheet: "rgba(20,81,61,.70)", accentOnSheet: "#1FA37A",
+      ink: "#14513D", soft: "rgba(20,81,61,.70)", accent: "#1FA37A", onAccent: "#FFFFFF",
+      gold: "#C9A24E", dark: false,
+      deco: ["star","bow","ribbon","snow"]
+    }
+  },
+  {
+    id: "pessego", label: "Pêssego", kicker: "Encomende o seu",
+    swatch: ["#F07B3F", "#FFEFE2", "#6B3014"],
+    pal: {
+      bg: "#FFEFE2", bg2: "#FFD9BD", sheet: "#FFFAF5", onSheet: "#6B3014",
+      softOnSheet: "rgba(107,48,20,.70)", accentOnSheet: "#F07B3F",
+      ink: "#6B3014", soft: "rgba(107,48,20,.70)", accent: "#F07B3F", onAccent: "#FFFFFF",
+      gold: "#D9A84C", dark: false,
+      deco: ["star","bow","ribbon","snow"]
+    }
+  },
+  {
+    id: "dourado", label: "Dourado luxo", kicker: "Seleção especial",
+    swatch: ["#D4AF37", "#17130E", "#FBF3E1"],
+    pal: {
+      bg: "#17130E", bg2: "#0E0B08", sheet: "#FBF3E1", onSheet: "#1E1810",
+      softOnSheet: "rgba(30,24,16,.70)", accentOnSheet: "#D4AF37",
+      ink: "#FBF3E1", soft: "rgba(251,243,227,.76)", accent: "#D4AF37", onAccent: "#1E1810",
+      gold: "#D4AF37", dark: true,
+      deco: ["star","bow","ribbon","snow"]
+    }
+  },
+  {
+    id: "azulbebe", label: "Azul bebê", kicker: "Para dias especiais",
+    swatch: ["#3B8EDB", "#E8F3FF", "#17406B"],
+    pal: {
+      bg: "#E8F3FF", bg2: "#CFE5FB", sheet: "#FBFDFF", onSheet: "#17406B",
+      softOnSheet: "rgba(23,64,107,.70)", accentOnSheet: "#3B8EDB",
+      ink: "#17406B", soft: "rgba(23,64,107,.70)", accent: "#3B8EDB", onAccent: "#FFFFFF",
+      gold: "#D9A84C", dark: false,
+      deco: ["star","bow","ribbon","snow"]
+    }
   }
 ];
 
@@ -98,7 +186,11 @@ export const LAYOUTS = [
   { id: "diagonal", label: "Banda diagonal" },
   { id: "circulo", label: "Círculo em destaque" },
   { id: "cartaz", label: "Cartaz com etiqueta" },
-  { id: "banner", label: "Faixa de festa" }
+  { id: "banner", label: "Faixa de festa" },
+  { id: "cinema", label: "Foto cheia + degradê" },
+  { id: "polaroid", label: "Polaroid inclinada" },
+  { id: "metade", label: "Foto + folha arredondada" },
+  { id: "bloco", label: "Bloco colorido deslocado" }
 ];
 
 export const FOCUS_OPTIONS = [
@@ -1431,6 +1523,193 @@ function layoutBanner(ctx, S) {
   decorate(ctx, S, "banner");
 }
 
+function layoutCinema(ctx, S) {
+  const p = S.pal;
+  const t = S.texts;
+  bgBase(ctx, p);
+  drawPhoto(ctx, S.img, 0, 0, W, H, { focus: S.focus });
+  let g = ctx.createLinearGradient(0, 0, 0, 560);
+  g.addColorStop(0, "rgba(12,8,6,.58)");
+  g.addColorStop(1, "rgba(12,8,6,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, 560);
+  g = ctx.createLinearGradient(0, 940, 0, H);
+  g.addColorStop(0, "rgba(12,8,6,0)");
+  g.addColorStop(0.5, "rgba(12,8,6,.74)");
+  g.addColorStop(1, "rgba(12,8,6,.92)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 940, W, H - 940);
+
+  brandMark(ctx, S, { x: SAFE.left, y: 250, size: 46, sub: false, color: LIGHT });
+  kicker(ctx, t.kicker, { role: "kicker", x: SAFE.left, y: 1060, color: p.gold, size: 22, ls: 6 });
+  const title = textBlock(ctx, t.title, {
+    role: "title", x: SAFE.left, y: 1102, size: 96, maxWidth: 900, align: "left",
+    color: LIGHT, maxLines: 3, lineH: 1.02, minSize: 54
+  });
+  let y = 1102 + title.h + 20;
+  if (t.subtitle) {
+    const sub = textBlock(ctx, t.subtitle, {
+      role: "subtitle", x: SAFE.left, y, size: 29, maxWidth: 780, align: "left",
+      color: "rgba(255,253,248,.88)", maxLines: 2, lineH: 1.34, minSize: 21,
+      family: SANS, weight: 400
+    });
+    y += sub.h + 24;
+  }
+  if (t.price) {
+    const chip = pill(ctx, t.price, {
+      role: "price", x: SAFE.left, y: Math.min(y, 1424), align: "left", bg: p.accent, fg: p.onAccent,
+      h: 60, size: 25, pad: 26, maxWidth: 420, family: SERIF
+    });
+    y = Math.min(y, 1424) + chip.h + 18;
+  }
+  pill(ctx, t.cta, {
+    role: "cta", x: SAFE.left, y: Math.min(y, 1498), align: "left", bg: LIGHT, fg: "#1E1A16",
+    h: 66, size: 24, maxWidth: 720
+  });
+  footer(ctx, S, { y: 1596, align: "left", color: "rgba(255,253,248,.78)" });
+  decorate(ctx, S, "faixa");
+}
+
+function layoutPolaroid(ctx, S) {
+  const p = S.pal;
+  const t = S.texts;
+  bgBase(ctx, p);
+  patternDots(ctx, p, S.seed, { alpha: p.dark ? 0.15 : 0.11, gap: 58, r: 1.8 });
+  brandMark(ctx, S, { x: SAFE.left, y: 250, size: 46, sub: false });
+  kicker(ctx, t.kicker, { role: "kicker", x: SAFE.right, y: 262, align: "right", color: p.accentOnSheet === p.accent ? p.gold : p.accentOnSheet, size: 20, ls: 6 });
+
+  ctx.save();
+  ctx.translate(W / 2, 760);
+  ctx.rotate(-0.045);
+  ctx.shadowColor = "rgba(20,14,8,.34)";
+  ctx.shadowBlur = 46;
+  ctx.shadowOffsetY = 24;
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(-398, -416, 796, 952);
+  ctx.shadowColor = "transparent";
+  drawPhoto(ctx, S.img, -362, -380, 724, 724, { focus: S.focus });
+  ctx.restore();
+
+  const title = textBlock(ctx, t.title, {
+    role: "title", x: W / 2, y: 1240, size: 84, maxWidth: 840, align: "center",
+    color: p.ink, maxLines: 2, lineH: 1.04, minSize: 48
+  });
+  let y = 1240 + title.h + 16;
+  if (t.subtitle) {
+    const sub = textBlock(ctx, t.subtitle, {
+      role: "subtitle", x: W / 2, y, size: 27, maxWidth: 760, align: "center",
+      color: p.soft, maxLines: 2, lineH: 1.36, minSize: 20, family: SANS, weight: 400
+    });
+    y += sub.h + 20;
+  }
+  if (t.price) {
+    const chip = pill(ctx, t.price, {
+      role: "price", x: W / 2, y: Math.min(y, 1440), align: "center", bg: "transparent",
+      fg: p.ink, stroke: p.gold, h: 56, size: 24, pad: 24, maxWidth: 420, family: SERIF
+    });
+    y = Math.min(y, 1440) + chip.h + 14;
+  }
+  pill(ctx, t.cta, {
+    role: "cta", x: W / 2, y: Math.min(y, 1514), align: "center", bg: p.accent, fg: p.onAccent,
+    h: 64, size: 23, maxWidth: 660
+  });
+  footer(ctx, S, { y: 1596, align: "center" });
+  decorate(ctx, S, "minimal");
+}
+
+function layoutMetade(ctx, S) {
+  const p = S.pal;
+  const t = S.texts;
+  bgBase(ctx, p);
+  drawPhoto(ctx, S.img, 0, 0, W, 1040, { focus: S.focus });
+  const g = ctx.createLinearGradient(0, 0, 0, 420);
+  g.addColorStop(0, "rgba(12,8,6,.46)");
+  g.addColorStop(1, "rgba(12,8,6,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, 420);
+
+  ctx.save();
+  roundRect(ctx, 0, 940, W, H - 940 + 80, 64);
+  ctx.fillStyle = p.sheet;
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  roundRect(ctx, W / 2 - 46, 962, 92, 8, 4);
+  ctx.fillStyle = p.gold;
+  ctx.fill();
+  ctx.restore();
+
+  brandMark(ctx, S, { x: SAFE.left, y: 250, size: 46, sub: false, color: LIGHT });
+  kicker(ctx, t.kicker, { role: "kicker", x: W / 2, y: 1006, align: "center", color: p.accentOnSheet, size: 21, ls: 6 });
+  const title = textBlock(ctx, t.title, {
+    role: "title", x: W / 2, y: 1052, size: 82, maxWidth: 860, align: "center",
+    color: p.onSheet, maxLines: 2, lineH: 1.03, minSize: 48
+  });
+  let y = 1052 + title.h + 16;
+  if (t.subtitle) {
+    const sub = textBlock(ctx, t.subtitle, {
+      role: "subtitle", x: W / 2, y, size: 27, maxWidth: 780, align: "center",
+      color: p.softOnSheet, maxLines: 2, lineH: 1.34, minSize: 20, family: SANS, weight: 400
+    });
+    y += sub.h + 20;
+  }
+  if (t.price) {
+    const chip = pill(ctx, t.price, {
+      role: "price", x: W / 2, y: Math.min(y, 1396), align: "center", bg: "transparent",
+      fg: p.onSheet, stroke: p.accent, h: 56, size: 24, pad: 24, maxWidth: 420, family: SERIF
+    });
+    y = Math.min(y, 1396) + chip.h + 14;
+  }
+  pill(ctx, t.cta, {
+    role: "cta", x: W / 2, y: Math.min(y, 1480), align: "center", bg: p.accent, fg: p.onAccent,
+    h: 68, size: 24, maxWidth: 700
+  });
+  footer(ctx, S, { y: 1596, align: "center", color: p.softOnSheet });
+  decorate(ctx, S, "banner");
+}
+
+function layoutBloco(ctx, S) {
+  const p = S.pal;
+  const t = S.texts;
+  bgBase(ctx, p);
+  patternDots(ctx, p, S.seed, { alpha: p.dark ? 0.13 : 0.09, gap: 66, r: 1.4 });
+  brandMark(ctx, S, { x: SAFE.left, y: 250, size: 46, sub: false });
+  kicker(ctx, t.kicker, { role: "kicker", x: SAFE.left, y: 322, color: p.accentOnSheet === p.accent && p.dark ? p.gold : p.accent, size: 21, ls: 6 });
+
+  ctx.save();
+  roundRect(ctx, SAFE.left + 34, 408 + 34, 804, 880, 30);
+  ctx.fillStyle = p.accent;
+  ctx.fill();
+  ctx.restore();
+  drawPhoto(ctx, S.img, SAFE.left, 408, 804, 880, { focus: S.focus, radius: 30, shadow: true });
+
+  const title = textBlock(ctx, t.title, {
+    role: "title", x: SAFE.left, y: 1352, size: 80, maxWidth: 880, align: "left",
+    color: p.ink, maxLines: 2, lineH: 1.03, minSize: 46
+  });
+  let y = 1352 + title.h + 14;
+  if (t.subtitle) {
+    const sub = textBlock(ctx, t.subtitle, {
+      role: "subtitle", x: SAFE.left, y, size: 26, maxWidth: 640, align: "left",
+      color: p.soft, maxLines: 2, lineH: 1.34, minSize: 20, family: SANS, weight: 400
+    });
+    y += sub.h + 16;
+  }
+  const row = Math.min(y, 1496);
+  const cta = pill(ctx, t.cta, {
+    role: "cta", x: SAFE.left, y: row, align: "left", bg: p.accent, fg: p.onAccent,
+    h: 64, size: 23, maxWidth: 520
+  });
+  if (t.price) {
+    pill(ctx, t.price, {
+      role: "price", x: SAFE.left + (cta.w || 400) + 16, y: row, align: "left", bg: "transparent",
+      fg: p.ink, stroke: p.gold, h: 64, size: 24, pad: 24, maxWidth: 360, family: SERIF
+    });
+  }
+  footer(ctx, S, { y: 1596, align: "left" });
+  decorate(ctx, S, "cartaz");
+}
+
 const DRAW = {
   faixa: layoutFaixa,
   moldura: layoutMoldura,
@@ -1441,7 +1720,11 @@ const DRAW = {
   diagonal: layoutDiagonal,
   circulo: layoutCirculo,
   cartaz: layoutCartaz,
-  banner: layoutBanner
+  banner: layoutBanner,
+  cinema: layoutCinema,
+  polaroid: layoutPolaroid,
+  metade: layoutMetade,
+  bloco: layoutBloco
 };
 
 /* ---------------- render principal ---------------- */
@@ -1483,52 +1766,57 @@ export function renderStory(canvas, opts) {
 export const CATALOG_STYLES = [
   { id: "classico", label: "Clássico" },
   { id: "festivo", label: "Festivo" },
-  { id: "escuro", label: "Verde escuro" }
+  { id: "escuro", label: "Escuro" },
+  { id: "contorno", label: "Contorno" },
+  { id: "suave", label: "Suave" },
+  { id: "vivo", label: "Vivo" }
+];
+
+export const CATALOG_FORMATS = [
+  { id: "grade", label: "Grade com fotos" },
+  { id: "duplas", label: "Duas colunas" },
+  { id: "lista", label: "Lista de preços" }
 ];
 
 const CATALOG_AREA = { x: SAFE.left, right: SAFE.right, top: 508, bottom: 1560 };
 
-// Grade que se adapta à quantidade de bolos: 1, 2×2 ou 3×3.
-// Sempre dentro da área segura do Story e sem criar espaços com produtos falsos.
-export function catalogGrid(count) {
+// Grade para 1 a 9 itens, sempre dentro da área segura do Story.
+// A última linha incompleta fica centralizada (sem itens falsos).
+export function catalogGrid(count, format = "grade") {
   const n = Math.max(1, Math.min(9, Number(count) || 1));
-  const cols = n === 1 ? 1 : n <= 4 ? 2 : 3;
+  let cols = n === 1 ? 1 : n <= 4 ? 2 : 3;
+  if (format === "lista") cols = 1;
+  if (format === "duplas") cols = n === 1 ? 1 : 2;
   const rows = Math.ceil(n / cols);
-  const gap = 18;
+  const gap = format === "lista" ? 14 : 18;
   const width = CATALOG_AREA.right - CATALOG_AREA.x;
   const height = CATALOG_AREA.bottom - CATALOG_AREA.top;
   const cw = (width - gap * (cols - 1)) / cols;
   const rawH = (height - gap * (rows - 1)) / rows;
-  const ch = Math.min(rawH, 520);
+  const cap = format === "lista" ? (n <= 3 ? 250 : n <= 5 ? 200 : 150) : 520;
+  const ch = Math.min(rawH, cap);
   const totalH = ch * rows + gap * (rows - 1);
   const y0 = CATALOG_AREA.top + Math.max(0, (height - totalH) / 2);
   const cells = Array.from({ length: n }, (_, i) => {
     const c = i % cols;
     const r = Math.floor(i / cols);
-    return {
-      x: CATALOG_AREA.x + c * (cw + gap),
-      y: y0 + r * (ch + gap),
-      w: cw,
-      h: ch,
-      cols,
-      rows
-    };
+    const inRow = r === rows - 1 ? n - r * cols : cols;
+    const shift = (cols - inRow) * (cw + gap) / 2;
+    return { x: CATALOG_AREA.x + shift + c * (cw + gap), y: y0 + r * (ch + gap), w: cw, h: ch, cols, rows };
   });
-  return { cols, rows, cells, gap, x: CATALOG_AREA.x, y: y0, w: width, h: totalH };
+  return { cols, rows, cells, gap, x: CATALOG_AREA.x, y: y0, w: width, h: totalH, format };
 }
 
 export function renderCatalog(canvas, opts = {}) {
   const {
     items = [], title = "", subtitle = "", themeId = "natal",
-    styleId = "classico", assets = null, logo = null, seed = 7, contact = null
+    styleId = "classico", formatId = "grade", assets = null, logo = null, seed = 7, contact = null
   } = opts;
 
   const theme = themeById(themeId);
   const dark = styleId === "escuro";
   const base = theme.pal;
-  const p = dark
-    ? { ...base, bg: "#10322A", bg2: "#0B2720" }
-    : base;
+  const p = dark ? { ...base, bg: "#10322A", bg2: "#0B2720" } : base;
   const list = (Array.isArray(items) ? items : [])
     .filter(it => it && (it.img || String(it.name || "").trim()))
     .slice(0, 9);
@@ -1537,13 +1825,13 @@ export function renderCatalog(canvas, opts = {}) {
   canvas.height = H;
   const ctx = canvas.getContext("2d");
   bgBase(ctx, p);
-  patternDots(ctx, p, seed, { alpha: dark ? 0.15 : 0.09, gap: 70, r: 1.3 });
+  patternDots(ctx, p, seed, { alpha: dark || base.dark ? 0.15 : 0.09, gap: 70, r: 1.3 });
 
   const headInk = dark ? LIGHT : p.ink;
   const headSoft = dark ? "rgba(251,243,227,.74)" : p.soft;
 
   brandMark(ctx, { pal: p, logo }, { x: SAFE.left, y: 246, size: 44, color: headInk, sub: false });
-  kicker(ctx, theme.kicker, { x: SAFE.left, y: 306, color: dark ? p.gold : p.accent, size: 19, ls: 5 });
+  kicker(ctx, theme.kicker, { x: SAFE.left, y: 306, color: dark || base.dark ? p.gold : p.accent, size: 19, ls: 5 });
   const heading = String(title || "Nosso cardápio de bolos").trim();
   const headTitle = textBlock(ctx, heading, {
     x: W / 2, y: 344, size: 56, maxWidth: 900, align: "center",
@@ -1556,12 +1844,11 @@ export function renderCatalog(canvas, opts = {}) {
       minSize: 17, family: SANS, weight: 400
     });
   }
-
-  if (assets && theme.pal.deco.includes("bow")) {
+  if (assets && base.deco.includes("bow")) {
     drawOrnament(ctx, assets.bow, 970, 268, 96, 8, 0.95);
   }
 
-  const grid = catalogGrid(list.length || 1);
+  const grid = catalogGrid(list.length || 1, formatId);
   if (!list.length) {
     textBlock(ctx, "Adicione fotos e nomes para montar o catálogo.", {
       x: W / 2, y: 900, size: 30, maxWidth: 700, align: "center",
@@ -1569,50 +1856,113 @@ export function renderCatalog(canvas, opts = {}) {
     });
   }
 
+  // cores do cartão conforme o estilo
+  let cardFill = dark ? "#FBF3E3" : p.sheet;
+  let onCard = dark ? "#123228" : p.onSheet;
+  let softCard = dark ? "rgba(18,50,40,.66)" : p.softOnSheet;
+  let priceBg = p.accent, priceFg = p.onAccent;
+  let stroke = null, shadow = true;
+  if (styleId === "contorno") {
+    cardFill = null; onCard = headInk; softCard = headSoft; stroke = p.accent; shadow = false;
+  } else if (styleId === "suave") {
+    cardFill = base.dark ? "rgba(255,255,255,.09)" : p.bg2;
+    onCard = base.dark ? p.ink : p.onSheet; softCard = base.dark ? p.soft : p.softOnSheet; shadow = false;
+  } else if (styleId === "vivo") {
+    cardFill = p.accent; onCard = p.onAccent; softCard = p.onAccent;
+    priceBg = p.sheet; priceFg = p.onSheet;
+  }
+
   list.forEach((it, i) => {
     const cell = grid.cells[i];
     if (!cell) return;
-    const cardFill = dark ? "#FBF3E3" : p.sheet;
-    const onCard = dark ? "#123228" : p.onSheet;
-    const softCard = dark ? "rgba(18,50,40,.66)" : p.softOnSheet;
+    const horizontal = cell.w >= cell.h * 1.35;
 
     ctx.save();
-    ctx.shadowColor = "rgba(20,14,8,.16)";
-    ctx.shadowBlur = 22;
-    ctx.shadowOffsetY = 8;
-    roundRect(ctx, cell.x, cell.y, cell.w, cell.h, 14);
-    ctx.fillStyle = cardFill;
-    ctx.fill();
+    if (shadow) {
+      ctx.shadowColor = "rgba(20,14,8,.16)";
+      ctx.shadowBlur = 22;
+      ctx.shadowOffsetY = 8;
+    }
+    roundRect(ctx, cell.x, cell.y, cell.w, cell.h, 16);
+    if (cardFill) { ctx.fillStyle = cardFill; ctx.fill(); }
     ctx.restore();
-
+    if (stroke) {
+      ctx.save();
+      roundRect(ctx, cell.x + 1.5, cell.y + 1.5, cell.w - 3, cell.h - 3, 15);
+      ctx.strokeStyle = stroke; ctx.lineWidth = 3; ctx.stroke();
+      ctx.restore();
+    }
     if (styleId === "festivo") {
       ctx.save();
-      roundRect(ctx, cell.x, cell.y, cell.w, cell.h, 14);
+      roundRect(ctx, cell.x, cell.y, cell.w, cell.h, 16);
       ctx.clip();
       ctx.fillStyle = p.accent;
-      ctx.fillRect(cell.x, cell.y, cell.w, 6);
+      if (horizontal) ctx.fillRect(cell.x, cell.y, 9, cell.h);
+      else ctx.fillRect(cell.x, cell.y, cell.w, 7);
       ctx.restore();
     }
 
-    const nameSize = grid.cols === 3 ? 19 : grid.cols === 2 ? 22 : 26;
+    const drawThumb = (x0, y0, side) => {
+      if (it.img) {
+        drawPhoto(ctx, it.img, x0, y0, side, side, { radius: 11, focus: it.focus || "center" });
+      } else {
+        ctx.save();
+        roundRect(ctx, x0, y0, side, side, 11);
+        ctx.fillStyle = dark ? "#EADFCB" : p.bg2;
+        ctx.fill();
+        starShape(ctx, x0 + side / 2, y0 + side / 2, Math.min(26, side * 0.12), p.gold);
+        ctx.restore();
+      }
+    };
+
+    if (horizontal) {
+      const pad = 12;
+      const side = cell.h - pad * 2;
+      drawThumb(cell.x + pad + (styleId === "festivo" ? 6 : 0), cell.y + pad, side);
+      const tx = cell.x + pad + side + 22 + (styleId === "festivo" ? 6 : 0);
+      const nameSize = cell.h >= 200 ? 34 : cell.h >= 150 ? 28 : 24;
+      const priceH = it.price ? Math.min(46, cell.h * 0.3) : 0;
+      const rightPrice = grid.format === "lista" && it.price && cell.w > 700;
+      const estPill = it.price ? Math.min(300, String(it.price).length * (nameSize * 0.56) + 48) : 0;
+      const nameW = cell.w - (tx - cell.x) - 18 - (rightPrice ? estPill + 14 : 0);
+      const longName = String(it.name || "").length > nameW / (nameSize * 0.52);
+      const nameBlockH = Math.round(nameSize * 1.16) * (longName ? 2 : 1);
+      const total = nameBlockH + (!rightPrice && priceH ? priceH + 8 : 0);
+      let ty = cell.y + Math.max(10, (cell.h - total) / 2);
+      if (String(it.name || "").trim()) {
+        const name = textBlock(ctx, it.name, {
+          x: tx, y: ty, size: nameSize, maxWidth: nameW, align: "left",
+          color: onCard, maxLines: 2, lineH: 1.14, minSize: 15
+        });
+        ty += name.h + 8;
+      }
+      if (it.price) {
+        if (rightPrice) {
+          pill(ctx, it.price, {
+            x: cell.x + cell.w - 18, y: cell.y + (cell.h - priceH) / 2, align: "right",
+            bg: priceBg, fg: priceFg, h: priceH, size: Math.min(26, nameSize - 4), pad: 16,
+            maxWidth: estPill + 20, family: SERIF
+          });
+        } else {
+          pill(ctx, it.price, {
+            x: tx, y: Math.min(ty, cell.y + cell.h - priceH - 10), align: "left",
+            bg: priceBg, fg: priceFg, h: priceH, size: Math.min(24, nameSize - 4), pad: 14,
+            maxWidth: cell.w - (tx - cell.x) - 18, family: SERIF
+          });
+        }
+      }
+      return;
+    }
+
+    const nameSize = grid.cols === 3 ? 19 : grid.cols === 2 ? 23 : 28;
     const nameH = Math.round(nameSize * 1.16) * 2;
     const priceH = it.price ? 30 : 0;
     const pad = 11;
-    const side = Math.max(70, Math.min(cell.w - pad * 2, cell.h - nameH - priceH - 34, grid.cols === 1 ? 560 : 360));
+    const side = Math.max(70, Math.min(cell.w - pad * 2, cell.h - nameH - priceH - 34, grid.cols === 1 ? 560 : 380));
     const contentH = side + 12 + nameH + (priceH ? priceH + 4 : 0);
     const x0 = cell.x + (cell.w - side) / 2;
     const y0 = cell.y + Math.max(10, (cell.h - contentH) / 2);
-
-    if (it.img) {
-      drawPhoto(ctx, it.img, x0, y0, side, side, { radius: 9, focus: it.focus || "center" });
-    } else {
-      ctx.save();
-      roundRect(ctx, x0, y0, side, side, 9);
-      ctx.fillStyle = dark ? "#EADFCB" : p.bg2;
-      ctx.fill();
-      starShape(ctx, x0 + side / 2, y0 + side / 2, Math.min(26, side * 0.12), p.gold);
-      ctx.restore();
-    }
+    drawThumb(x0, y0, side);
 
     let ty = y0 + side + 14;
     if (String(it.name || "").trim()) {
@@ -1625,7 +1975,7 @@ export function renderCatalog(canvas, opts = {}) {
     if (it.price) {
       pill(ctx, it.price, {
         x: cell.x + cell.w / 2, y: Math.min(ty, cell.y + cell.h - priceH - 8),
-        align: "center", bg: p.accent, fg: p.onAccent,
+        align: "center", bg: priceBg, fg: priceFg,
         h: priceH || 28, size: grid.cols === 3 ? 17 : 19, pad: 13, maxWidth: cell.w - 18, family: SERIF
       });
     }

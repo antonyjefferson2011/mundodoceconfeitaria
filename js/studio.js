@@ -8,7 +8,7 @@
 import { getBusiness, esc } from "./db.js";
 import { DEFAULT_BUSINESS } from "./config.js";
 import {
-  THEMES, OBJECTIVES, DECO_LEVELS, LAYOUTS, FOCUS_OPTIONS, CATALOG_STYLES,
+  THEMES, OBJECTIVES, DECO_LEVELS, LAYOUTS, FOCUS_OPTIONS, CATALOG_STYLES, CATALOG_FORMATS,
   renderStory, renderCatalog, loadAssets, loadImage, loadFonts, pickLayout,
   storyFilename, formatPrice, themeById, hashString
 } from "./studio-engine.js";
@@ -63,6 +63,7 @@ export function mountStudio(root) {
     subtitle: "",
     theme: "natal",
     style: "classico",
+    format: "grade",
     preview: null,
     blob: null,
     generating: false,
@@ -97,7 +98,7 @@ export function mountStudio(root) {
           <b>Stories em lote</b><small>uma arte por foto</small>
         </button>
         <button type="button" role="tab" data-s="mode" data-art="catalog" aria-selected="false">
-          <b>Tabela de 9 bolos</b><small>catálogo com nome e preço</small>
+          <b>Tabela de preços (2 a 9)</b><small>você escolhe quantos itens</small>
         </button>
       </div>
 
@@ -225,8 +226,12 @@ export function mountStudio(root) {
               </div>
               <div class="st-card-head st-gap"><h3><span class="st-step">2</span> Tema</h3></div>
               <div class="st-themes" id="st-cat-themes"></div>
-              <div class="st-card-head st-gap"><h3>Estilo da grade</h3></div>
+              <div class="st-card-head st-gap"><h3>Estilo</h3></div>
               <div class="st-chips" id="st-cat-styles"></div>
+              <div class="st-card-head st-gap"><h3>Formato da tabela</h3></div>
+              <div class="st-chips" id="st-cat-formats"></div>
+              <div class="st-card-head st-gap"><h3>Quantos itens?</h3></div>
+              <div class="st-chips st-counts" id="st-cat-counts"></div>
             </section>
 
             <section class="st-card">
@@ -243,7 +248,7 @@ export function mountStudio(root) {
                   ${ICONS.spark}
                   <span id="st-cat-gen-label">Gerar tabela</span>
                 </button>
-                <p class="st-run-note">O banner vira PNG 1080 × 1920. Os links ficam na versão HTML.</p>
+                <p class="st-run-note">A tabela vira PNG 1080 × 1920 (Story). Os links ficam na versão HTML.</p>
               </div>
             </section>
           </div>
@@ -251,11 +256,12 @@ export function mountStudio(root) {
           <section class="st-card st-results">
             <div class="st-results-head">
               <div>
-                <h3>Tabela de bolos</h3>
+                <h3>Tabela de preços</h3>
                 <p id="st-cat-sub">Adicione os bolos e gere a arte do catálogo.</p>
               </div>
               <div class="st-results-actions">
-                <button class="st-ghost sm" data-s="cat-download-html" disabled id="st-cat-html">${ICONS.link} Catálogo com links</button>
+                <button class="st-ghost sm" data-s="cat-download-html" disabled id="st-cat-html">${ICONS.link} Versão com links (HTML)</button>
+                <button class="st-ghost sm" data-s="cat-share" disabled id="st-cat-share">${ICONS.download} Salvar / compartilhar</button>
                 <button class="st-primary sm" data-s="cat-download-png" disabled id="st-cat-png">${ICONS.download} Baixar PNG</button>
               </div>
             </div>
@@ -264,8 +270,8 @@ export function mountStudio(root) {
               <div class="st-cat-ghost" aria-hidden="true">
                 <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
               </div>
-              <b>A grade de 3 × 3 aparece aqui</b>
-              <span>Com 1 a 4 bolos a grade se adapta; com 5 a 9 usa três colunas.</span>
+              <b>Sua tabela aparece aqui</b>
+              <span>Escolha de 2 a 9 itens, um formato e um tema. A arte se ajusta sozinha.</span>
             </div>
 
             <div class="st-cat-preview" id="st-cat-preview" hidden>
@@ -320,6 +326,8 @@ export function mountStudio(root) {
     catCount: q("#st-cat-count"),
     catThemes: q("#st-cat-themes"),
     catStyles: q("#st-cat-styles"),
+    catFormats: q("#st-cat-formats"),
+    catCounts: q("#st-cat-counts"),
     catEmpty: q("#st-cat-empty"),
     catPreview: q("#st-cat-preview"),
     catImg: q("#st-cat-img"),
@@ -328,6 +336,7 @@ export function mountStudio(root) {
     catGenLabel: q("#st-cat-gen-label"),
     catPng: q("#st-cat-png"),
     catHtml: q("#st-cat-html"),
+    catShare: q("#st-cat-share"),
     catAdd: q("[data-s=cat-add]")
   };
 
@@ -1088,6 +1097,10 @@ export function mountStudio(root) {
       </button>`).join("");
     el.catStyles.innerHTML = CATALOG_STYLES.map(s => `
       <button type="button" class="st-chip${catalog.style === s.id ? " on" : ""}" data-s="cat-style" data-value="${s.id}" aria-pressed="${catalog.style === s.id}">${esc(s.label)}</button>`).join("");
+    el.catFormats.innerHTML = CATALOG_FORMATS.map(f => `
+      <button type="button" class="st-chip${catalog.format === f.id ? " on" : ""}" data-s="cat-format" data-value="${f.id}" aria-pressed="${catalog.format === f.id}">${esc(f.label)}</button>`).join("");
+    el.catCounts.innerHTML = [2, 3, 4, 5, 6, 7, 8, 9].map(n => `
+      <button type="button" class="st-chip${catalog.items.length === n ? " on" : ""}" data-s="cat-count" data-value="${n}" aria-pressed="${catalog.items.length === n}">${n} itens</button>`).join("");
   }
 
   function catItemCard(it, i) {
@@ -1108,6 +1121,7 @@ export function mountStudio(root) {
 
   function renderCatalogItems() {
     el.catItems.innerHTML = catalog.items.map(catItemCard).join("");
+    if (el.catCounts) el.catCounts.querySelectorAll("[data-value]").forEach(b => { const on = Number(b.dataset.value) === catalog.items.length; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
     el.catCount.textContent = `${catalog.items.length} de 9`;
     el.catAdd.disabled = catalog.items.length >= 9;
     el.catSub.textContent = catalog.items.length
@@ -1119,6 +1133,26 @@ export function mountStudio(root) {
     if (!catalog.blob) return;
     clearTimeout(catalogTimer);
     catalogTimer = setTimeout(() => generateCatalog(true), 450);
+  }
+
+  function setCatalogCount(n) {
+    n = Math.max(2, Math.min(9, n || 2));
+    while (catalog.items.length < n) {
+      catalog.items.push({ id: newId(), img: null, url: "", name: "", price: "", link: "" });
+    }
+    while (catalog.items.length > n) {
+      let idx = -1;
+      for (let i = catalog.items.length - 1; i >= 0; i--) {
+        const it = catalog.items[i];
+        if (!it.img && !it.name.trim() && !it.price) { idx = i; break; }
+      }
+      if (idx < 0) idx = catalog.items.length - 1;
+      const [gone] = catalog.items.splice(idx, 1);
+      if (gone?.url) URL.revokeObjectURL(gone.url);
+    }
+    renderCatalogThemes();
+    renderCatalogItems();
+    scheduleCatalog();
   }
 
   function addCatalogItem() {
@@ -1184,9 +1218,10 @@ export function mountStudio(root) {
         subtitle: catalog.subtitle,
         themeId: catalog.theme,
         styleId: catalog.style,
+        formatId: catalog.format,
         assets: state.assets,
         logo: state.logo,
-        seed: hashString(`${catalog.title}|${catalog.style}|${catalog.theme}|${list.length}`),
+        seed: hashString(`${catalog.title}|${catalog.style}|${catalog.format}|${catalog.theme}|${list.length}`),
         contact: { handle: state.business.instagram || "", whatsapp: state.business.whatsappLabel || "" }
       });
       catalog.blob = await canvasToBlob(canvas);
@@ -1205,7 +1240,8 @@ export function mountStudio(root) {
       el.catEmpty.hidden = true;
       el.catPng.disabled = false;
       el.catHtml.disabled = false;
-      el.catInfo.textContent = `${list.length} bolo(s) · ${result.cols} coluna(s) · ${CATALOG_STYLES.find(s => s.id === catalog.style)?.label || ""}`;
+      if (el.catShare) el.catShare.disabled = false;
+      el.catInfo.textContent = `${list.length} item(ns) · ${CATALOG_FORMATS.find(f => f.id === catalog.format)?.label || ""} · ${CATALOG_STYLES.find(s => s.id === catalog.style)?.label || ""}`;
       el.catSub.textContent = `Pronto: ${list.length} bolo(s) na tabela.`;
       if (!silent) notify("Tabela de bolos gerada.");
     } catch (e) {
@@ -1217,10 +1253,53 @@ export function mountStudio(root) {
     }
   }
 
+  function inAppOrIos() {
+    const ua = navigator.userAgent || "";
+    return /iPhone|iPad|iPod|FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)/i.test(ua);
+  }
+
+  // Plano B: se o navegador não baixa (iOS / navegador do Instagram), mostra a imagem para salvar.
+  function showSaveFallback(blob, filename) {
+    const old = document.getElementById("st-save-fallback");
+    if (old) old.remove();
+    const url = URL.createObjectURL(blob);
+    const box = document.createElement("div");
+    box.id = "st-save-fallback";
+    box.className = "st-save-fallback";
+    box.innerHTML = `<div class="st-save-card">
+      <p><b>Salve a imagem</b><br>Toque e segure na imagem e escolha “Salvar na galeria”.</p>
+      <img src="${url}" alt="Tabela de preços pronta">
+      <div class="st-save-actions">
+        <a class="st-primary sm" href="${url}" download="${filename}">Baixar arquivo</a>
+        <button type="button" class="st-ghost sm" data-close>Fechar</button>
+      </div></div>`;
+    box.addEventListener("click", e => {
+      if (e.target === box || e.target.closest("[data-close]")) { box.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); }
+    });
+    document.body.appendChild(box);
+  }
+
   function downloadCatalogPng() {
     if (!catalog.blob) { notify("Gere a tabela antes de baixar.", true); return; }
-    saveBlob(catalog.blob, catalogFilename("png"));
-    notify("Baixando " + catalogFilename("png"));
+    const name = catalogFilename("png");
+    if (inAppOrIos()) { showSaveFallback(catalog.blob, name); return; }
+    saveBlob(catalog.blob, name);
+    notify("Baixando " + name);
+  }
+
+  async function shareCatalog() {
+    if (!catalog.blob) { notify("Gere a tabela primeiro.", true); return; }
+    const name = catalogFilename("png");
+    try {
+      const file = new File([catalog.blob], name, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: catalog.title || "Tabela de preços" });
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+    }
+    showSaveFallback(catalog.blob, name);
   }
 
   function imageToDataUrl(img, max = 640) {
@@ -1420,6 +1499,13 @@ export function mountStudio(root) {
         renderCatalogThemes();
         scheduleCatalog();
         break;
+      case "cat-format":
+        catalog.format = trigger.dataset.value;
+        renderCatalogThemes();
+        scheduleCatalog();
+        break;
+      case "cat-count": setCatalogCount(Number(trigger.dataset.value)); break;
+      case "cat-share": shareCatalog(); break;
       case "cat-generate": generateCatalog(); break;
       case "cat-regen": generateCatalog(); break;
       case "cat-download-png": downloadCatalogPng(); break;

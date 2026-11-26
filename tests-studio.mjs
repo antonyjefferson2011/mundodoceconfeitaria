@@ -18,7 +18,7 @@ assert.equal(W / H, 9 / 16, "proporção 9:16");
 assert(SAFE.top > 0 && SAFE.bottom < H, "área segura dentro da arte");
 assert.equal(new Set(LAYOUTS.map(l => l.id)).size, LAYOUTS.length, "layouts únicos");
 assert(LAYOUTS.length >= 6, "variedade de layouts");
-assert.equal(THEMES.length, 5, "cinco temas visuais");
+assert.equal(THEMES.length, 13, "treze temas visuais");
 assert.equal(OBJECTIVES.length, 5, "cinco objetivos");
 
 /* ---------- recorte sem deformar ---------- */
@@ -101,7 +101,7 @@ console.log("OK studio — layouts, textos, recorte, nomes e ZIP");
 /* ---------- catálogo de bolos ---------- */
 assert(LAYOUTS.length >= 10, "novos layouts comerciais");
 assert(layoutById("cartaz") >= 0 && layoutById("banner") >= 0, "layout cartaz e faixa de festa");
-assert.equal(CATALOG_STYLES.length, 3, "três estilos de catálogo");
+assert.equal(CATALOG_STYLES.length, 6, "três estilos de catálogo");
 
 const g1 = catalogGrid(1);
 assert.equal(g1.cols, 1); assert.equal(g1.rows, 1);

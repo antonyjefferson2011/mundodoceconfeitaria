@@ -1,4 +1,7 @@
-import { listSafe, getBusiness, getAgenda, createOrder, imgSrc, esc } from "./db.js";
+import { imgSrc, esc } from "./util.js";
+import { DEFAULT_BUSINESS } from "./config.js";
+let dbMod = null;
+const getDb = () => dbMod || (dbMod = import("./db.js"));
 import { SEED_PRODUCTS, SEED_GALLERY, DEFAULT_CATEGORIES } from "./config.js";
 import {
   brl, brDate, addItem, setQty, removeItem, cartTotal, cartCount, hasUnpriced,
@@ -43,24 +46,16 @@ function toast(message) {
 }
 
 /* ---------------- dados ---------------- */
-async function load() {
-  biz = await getBusiness();
-  let p = [], c = [], g = [];
-  try {
-    [p, c, g] = await Promise.all([listSafe("products"), listSafe("categories"), listSafe("gallery")]);
-  } catch (e) {
-    console.warn("Firestore indisponível, usando o catálogo inicial", e);
-  }
+const CACHE_KEY = "md_cache_v1";
+function paint(p, c, g, b, ag) {
+  biz = b;
+  agenda = ag || agenda || { blocked: [] };
   if (!p.length) p = SEED_PRODUCTS.map((x, i) => ({ id: "seed" + i, active: true, ...x }));
   if (!g.length) g = SEED_GALLERY;
-
-  try { agenda = await getAgenda(); } catch { agenda = { blocked: [] }; }
-
   products = p.filter(x => x.active !== false);
   const used = [...new Set(products.map(x => x.category).filter(Boolean))];
   categories = c.length ? c.map(x => x.name) : DEFAULT_CATEGORIES;
   categories = [...categories.filter(x => used.includes(x)), ...used.filter(x => !categories.includes(x))];
-
   applyBusiness();
   renderFeatured();
   renderChips();
@@ -68,6 +63,29 @@ async function load() {
   renderGallery(g);
   renderCart();
   setupDateInput();
+}
+
+async function load() {
+  // 1) mostra já: cache da última visita ou catálogo inicial (sem esperar o Firebase)
+  let cached = null;
+  try { cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch {}
+  agenda = { blocked: [] };
+  if (cached) paint(cached.p || [], cached.c || [], cached.g || [], { ...DEFAULT_BUSINESS, ...(cached.b || {}) }, cached.a);
+  else paint([], [], [], { ...DEFAULT_BUSINESS }, agenda);
+
+  // 2) atualiza em segundo plano com os dados reais
+  try {
+    const db = await getDb();
+    const [b, p, c, g, a] = await Promise.all([
+      db.getBusiness(),
+      db.listSafe("products"), db.listSafe("categories"), db.listSafe("gallery"),
+      db.getAgenda().catch(() => ({ blocked: [] }))
+    ]);
+    paint(p, c, g, b, a);
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ p, c, g, b, a })); } catch {}
+  } catch (e) {
+    console.warn("Firestore indisponível, usando o catálogo salvo/inicial", e);
+  }
 }
 
 function applyBusiness() {
@@ -303,7 +321,7 @@ async function finish() {
 
   // Registra a solicitação no painel (se o Firestore permitir). O WhatsApp abre de qualquer forma.
   try {
-    await createOrder({
+    await (await getDb()).createOrder({
       code: orderCode(),
       name, phone, date, noDate, fulfillment, notes,
       items, count: cartCount(cart), total: cartTotal(cart),

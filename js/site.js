@@ -160,6 +160,7 @@ function renderGallery(items) {
     const src = imgSrc(x.url);
     return `<button type="button" data-full="${esc(src)}" aria-label="Ampliar foto ${i + 1}">
       <img src="${esc(src)}" alt="${esc(x.caption || "Foto da Mundo Doce Confeitaria")}" loading="lazy" decoding="async">
+      ${x.caption ? `<span class="gal-cap">${esc(x.caption)}</span>` : ""}
     </button>`;
   }).join("");
 }

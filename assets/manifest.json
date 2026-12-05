@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T12:26:41.539Z",
+  "generatedAt": "2026-12-05T13:15:53.773Z",
   "categories": [
     {
       "id": "ornaments",
@@ -108,7 +108,649 @@
         "bytes": 2694
       }
     ],
-    "backgrounds": [],
-    "elements": []
+    "backgrounds": [
+      {
+        "id": "bg-blush-paper-waves",
+        "label": "Bg blush paper waves",
+        "file": "backgrounds/bg-blush-paper-waves.webp",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 143404
+      },
+      {
+        "id": "bg-sky-soft-waves",
+        "label": "Bg sky soft waves",
+        "file": "backgrounds/bg-sky-soft-waves.webp",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 15840
+      },
+      {
+        "id": "valentine-petals-blush",
+        "label": "Valentine petals blush",
+        "file": "backgrounds/valentine-petals-blush.webp",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 42078
+      }
+    ],
+    "elements": [
+      {
+        "id": "bagel",
+        "label": "Bagel",
+        "file": "elements/bagel.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 1564
+      },
+      {
+        "id": "baguette-128",
+        "label": "Baguette 128",
+        "file": "elements/baguette-128.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 3232
+      },
+      {
+        "id": "baguette",
+        "label": "Baguette",
+        "file": "elements/baguette.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 1003
+      },
+      {
+        "id": "bakery-bag",
+        "label": "Bakery bag",
+        "file": "elements/bakery-bag.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 996
+      },
+      {
+        "id": "bench-scraper",
+        "label": "Bench scraper",
+        "file": "elements/bench-scraper.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 862
+      },
+      {
+        "id": "birthday-cake",
+        "label": "Birthday cake",
+        "file": "elements/birthday-cake.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 1562
+      },
+      {
+        "id": "birthday-candle",
+        "label": "Birthday candle",
+        "file": "elements/birthday-candle.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 1010
+      },
+      {
+        "id": "birthday-cupcake",
+        "label": "Birthday cupcake",
+        "file": "elements/birthday-cupcake.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 0
+      },
+      {
+        "id": "biscuit-128",
+        "label": "Biscuit 128",
+        "file": "elements/biscuit-128.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 3320
+      },
+      {
+        "id": "bread-oven",
+        "label": "Bread oven",
+        "file": "elements/bread-oven.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 826
+      },
+      {
+        "id": "bread",
+        "label": "Bread",
+        "file": "elements/bread.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 956
+      },
+      {
+        "id": "brownie-128",
+        "label": "Brownie 128",
+        "file": "elements/brownie-128.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 2591
+      },
+      {
+        "id": "brownie-square",
+        "label": "Brownie square",
+        "file": "elements/brownie-square.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 15254
+      },
+      {
+        "id": "bundt-cake",
+        "label": "Bundt cake",
+        "file": "elements/bundt-cake.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 985
+      },
+      {
+        "id": "cake-128",
+        "label": "Cake 128",
+        "file": "elements/cake-128.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 2034
+      },
+      {
+        "id": "cake-pop",
+        "label": "Cake pop",
+        "file": "elements/cake-pop.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 1034
+      },
+      {
+        "id": "cake-slice",
+        "label": "Cake slice",
+        "file": "elements/cake-slice.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 685
+      },
+      {
+        "id": "cake-stand",
+        "label": "Cake stand",
+        "file": "elements/cake-stand.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 895
+      },
+      {
+        "id": "candy-cane",
+        "label": "Bengala doce",
+        "file": "elements/candy-cane.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 19823
+      },
+      {
+        "id": "cannoli",
+        "label": "Cannoli",
+        "file": "elements/cannoli.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 16748
+      },
+      {
+        "id": "cheesecake-slice",
+        "label": "Cheesecake slice",
+        "file": "elements/cheesecake-slice.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 18545
+      },
+      {
+        "id": "chocolate-128",
+        "label": "Chocolate 128",
+        "file": "elements/chocolate-128.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 2149
+      },
+      {
+        "id": "chocolate-2-128",
+        "label": "Chocolate 2 128",
+        "file": "elements/chocolate-2-128.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 1640
+      },
+      {
+        "id": "chocolate-bar",
+        "label": "Chocolate bar",
+        "file": "elements/chocolate-bar.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 11034
+      },
+      {
+        "id": "chocolate-cake-128",
+        "label": "Chocolate cake 128",
+        "file": "elements/chocolate-cake-128.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 1388
+      },
+      {
+        "id": "cinnamon-roll",
+        "label": "Cinnamon roll",
+        "file": "elements/cinnamon-roll.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 1255
+      },
+      {
+        "id": "cookie-128",
+        "label": "Cookie 128",
+        "file": "elements/cookie-128.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 3998
+      },
+      {
+        "id": "cookie-jar",
+        "label": "Cookie jar",
+        "file": "elements/cookie-jar.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 1502
+      },
+      {
+        "id": "cookie",
+        "label": "Cookie",
+        "file": "elements/cookie.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 17513
+      },
+      {
+        "id": "cookie",
+        "label": "Cookie",
+        "file": "elements/cookie.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 1529
+      },
+      {
+        "id": "croissant-128",
+        "label": "Croissant 128",
+        "file": "elements/croissant-128.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 3477
+      },
+      {
+        "id": "croissant",
+        "label": "Croissant",
+        "file": "elements/croissant.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 778
+      },
+      {
+        "id": "cupcake",
+        "label": "Cupcake",
+        "file": "elements/cupcake.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 18965
+      },
+      {
+        "id": "cupcake",
+        "label": "Cupcake",
+        "file": "elements/cupcake.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 0
+      },
+      {
+        "id": "donut-128",
+        "label": "Donut 128",
+        "file": "elements/donut-128.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 4727
+      },
+      {
+        "id": "donut",
+        "label": "Donut",
+        "file": "elements/donut.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 1456
+      },
+      {
+        "id": "eclair",
+        "label": "Eclair",
+        "file": "elements/eclair.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 1199
+      },
+      {
+        "id": "fruit-tart",
+        "label": "Fruit tart",
+        "file": "elements/fruit-tart.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 1721
+      },
+      {
+        "id": "fudge-square",
+        "label": "Fudge square",
+        "file": "elements/fudge-square.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 27509
+      },
+      {
+        "id": "gingerbread-house",
+        "label": "Gingerbread house",
+        "file": "elements/gingerbread-house.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 1426
+      },
+      {
+        "id": "honey-128",
+        "label": "Honey 128",
+        "file": "elements/honey-128.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 2462
+      },
+      {
+        "id": "ice-cream-128",
+        "label": "Ice cream 128",
+        "file": "elements/ice-cream-128.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 2196
+      },
+      {
+        "id": "ice-cream-2-128",
+        "label": "Ice cream 2 128",
+        "file": "elements/ice-cream-2-128.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 2612
+      },
+      {
+        "id": "ice-cream-bar",
+        "label": "Ice cream bar",
+        "file": "elements/ice-cream-bar.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 13564
+      },
+      {
+        "id": "jelly-128",
+        "label": "Jelly 128",
+        "file": "elements/jelly-128.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 3064
+      },
+      {
+        "id": "jelly-beans-128",
+        "label": "Jelly beans 128",
+        "file": "elements/jelly-beans-128.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 3281
+      },
+      {
+        "id": "jelly-dessert",
+        "label": "Jelly dessert",
+        "file": "elements/jelly-dessert.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 16767
+      },
+      {
+        "id": "layer-cake-slice",
+        "label": "Layer cake slice",
+        "file": "elements/layer-cake-slice.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 17071
+      },
+      {
+        "id": "layer-cake",
+        "label": "Layer cake",
+        "file": "elements/layer-cake.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 1119
+      },
+      {
+        "id": "loaf-pan",
+        "label": "Loaf pan",
+        "file": "elements/loaf-pan.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 741
+      },
+      {
+        "id": "lollipop-128",
+        "label": "Lollipop 128",
+        "file": "elements/lollipop-128.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 2287
+      },
+      {
+        "id": "lollipop",
+        "label": "Lollipop",
+        "file": "elements/lollipop.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 17200
+      },
+      {
+        "id": "macaron-128",
+        "label": "Macaron 128",
+        "file": "elements/macaron-128.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 3625
+      },
+      {
+        "id": "macaron",
+        "label": "Macaron",
+        "file": "elements/macaron.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 15350
+      },
+      {
+        "id": "macaron",
+        "label": "Macaron",
+        "file": "elements/macaron.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 805
+      },
+      {
+        "id": "marshmallow-128",
+        "label": "Marshmallow 128",
+        "file": "elements/marshmallow-128.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 3300
+      },
+      {
+        "id": "marshmallow",
+        "label": "Marshmallow",
+        "file": "elements/marshmallow.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 9996
+      },
+      {
+        "id": "mochi-128",
+        "label": "Mochi 128",
+        "file": "elements/mochi-128.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 3107
+      },
+      {
+        "id": "muffin-128",
+        "label": "Muffin 128",
+        "file": "elements/muffin-128.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 3017
+      },
+      {
+        "id": "muffin",
+        "label": "Muffin",
+        "file": "elements/muffin.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 724
+      },
+      {
+        "id": "pancake-128",
+        "label": "Pancake 128",
+        "file": "elements/pancake-128.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 2308
+      },
+      {
+        "id": "panna-cotta-128",
+        "label": "Panna cotta 128",
+        "file": "elements/panna-cotta-128.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 2727
+      },
+      {
+        "id": "pastry-brush",
+        "label": "Pastry brush",
+        "file": "elements/pastry-brush.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 934
+      },
+      {
+        "id": "pastry-case",
+        "label": "Pastry case",
+        "file": "elements/pastry-case.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 692
+      },
+      {
+        "id": "pie",
+        "label": "Pie",
+        "file": "elements/pie.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 1309
+      },
+      {
+        "id": "pink-frosted-donut-clipart-141005548",
+        "label": "Pink frosted donut clipart 141005548",
+        "file": "elements/pink-frosted-donut-clipart-141005548.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 1607435
+      },
+      {
+        "id": "pink-frosted-donut-clipart-141008975",
+        "label": "Pink frosted donut clipart 141008975",
+        "file": "elements/pink-frosted-donut-clipart-141008975.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 1087209
+      },
+      {
+        "id": "piping-bag",
+        "label": "Piping bag",
+        "file": "elements/piping-bag.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 823
+      },
+      {
+        "id": "popsicle",
+        "label": "Popsicle",
+        "file": "elements/popsicle.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 9863
+      },
+      {
+        "id": "pretzel",
+        "label": "Pretzel",
+        "file": "elements/pretzel.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 1311
+      },
+      {
+        "id": "pudding-128",
+        "label": "Pudding 128",
+        "file": "elements/pudding-128.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 2831
+      },
+      {
+        "id": "pudding-cup",
+        "label": "Pudding cup",
+        "file": "elements/pudding-cup.png",
+        "kind": "image",
+        "ratio": 1,
+        "bytes": 13759
+      },
+      {
+        "id": "rolling-pin",
+        "label": "Rolling pin",
+        "file": "elements/rolling-pin.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 639
+      },
+      {
+        "id": "sourdough",
+        "label": "Sourdough",
+        "file": "elements/sourdough.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 907
+      },
+      {
+        "id": "swiss-roll",
+        "label": "Swiss roll",
+        "file": "elements/swiss-roll.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 1396
+      },
+      {
+        "id": "waffle-cone",
+        "label": "Waffle cone",
+        "file": "elements/waffle-cone.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 1299
+      },
+      {
+        "id": "whisk",
+        "label": "Whisk",
+        "file": "elements/whisk.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 926
+      }
+    ]
   }
 }

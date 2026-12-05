@@ -681,7 +681,7 @@ function prodForm(p) {
 
 // ---------- cadastro em lote por fotos ----------
 const BULK_MAX = 60;          // fotos por vez
-const BULK_PARALLEL = 2;      // chamadas simultâneas ao Gemini
+const BULK_PARALLEL = 3;      // chamadas simultâneas ao Gemini
 const BULK_AI_TIMEOUT = 60000;
 
 /** Lê o arquivo como imagem decodificável no navegador. */
@@ -698,7 +698,7 @@ async function imageDataForAI(file) {
   const img = await readImage(file);
   const w0 = img.naturalWidth || img.width;
   const h0 = img.naturalHeight || img.height;
-  const scale = Math.min(1, 1024 / Math.max(w0, h0));
+  const scale = Math.min(1, 768 / Math.max(w0, h0));
   const w = Math.max(1, Math.round(w0 * scale));
   const h = Math.max(1, Math.round(h0 * scale));
   const c = document.createElement("canvas");
@@ -788,11 +788,12 @@ function bulkForm() {
       const r = await fetch("/api/gemini", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ task: "product", image, categories: cats }),
+        body: JSON.stringify({ task: "product", image, categories: cats, model: localStorage.getItem("md_ai_model") || undefined }),
         signal: ctrl.signal
       });
       const j = await r.json().catch(() => null);
       if (!r.ok || !j?.product) throw new Error(j?.error || `A IA respondeu ${r.status}.`);
+      if (j.model) try { localStorage.setItem("md_ai_model", j.model); } catch {}
       item.name = j.product.name || "";
       item.category = j.product.category || "";
       item.description = j.product.description || "";

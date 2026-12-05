@@ -1,0 +1,114 @@
+{
+  "generatedAt": "2026-12-05T12:26:41.539Z",
+  "categories": [
+    {
+      "id": "ornaments",
+      "label": "Ornamentos",
+      "folder": "ornaments"
+    },
+    {
+      "id": "backgrounds",
+      "label": "Fundos",
+      "folder": "backgrounds"
+    },
+    {
+      "id": "elements",
+      "label": "Elementos",
+      "folder": "elements"
+    }
+  ],
+  "assets": {
+    "ornaments": [
+      {
+        "id": "baubles",
+        "label": "Enfeites de árvore",
+        "file": "ornaments/baubles.svg",
+        "kind": "svg",
+        "ratio": 0.844,
+        "bytes": 2397
+      },
+      {
+        "id": "bow",
+        "label": "Laço",
+        "file": "ornaments/bow.svg",
+        "kind": "svg",
+        "ratio": 0.688,
+        "bytes": 924
+      },
+      {
+        "id": "candy-cane",
+        "label": "Bengala doce",
+        "file": "ornaments/candy-cane.svg",
+        "kind": "svg",
+        "ratio": 2.3,
+        "bytes": 1167
+      },
+      {
+        "id": "gift",
+        "label": "Presente",
+        "file": "ornaments/gift.svg",
+        "kind": "svg",
+        "ratio": 0.947,
+        "bytes": 1547
+      },
+      {
+        "id": "gingerbread",
+        "label": "Biscoito de gengibre",
+        "file": "ornaments/gingerbread.svg",
+        "kind": "svg",
+        "ratio": 1.235,
+        "bytes": 2049
+      },
+      {
+        "id": "ornament",
+        "label": "Ornamento redondo",
+        "file": "ornaments/ornament.svg",
+        "kind": "svg",
+        "ratio": 1.267,
+        "bytes": 1510
+      },
+      {
+        "id": "pine-branch",
+        "label": "Ramo de pinheiro",
+        "file": "ornaments/pine-branch.svg",
+        "kind": "svg",
+        "ratio": 0.528,
+        "bytes": 4253
+      },
+      {
+        "id": "ribbon",
+        "label": "Fita",
+        "file": "ornaments/ribbon.svg",
+        "kind": "svg",
+        "ratio": 0.5,
+        "bytes": 1265
+      },
+      {
+        "id": "snow",
+        "label": "Floco de neve",
+        "file": "ornaments/snow.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 359
+      },
+      {
+        "id": "star",
+        "label": "Estrela",
+        "file": "ornaments/star.svg",
+        "kind": "svg",
+        "ratio": 1,
+        "bytes": 719
+      },
+      {
+        "id": "tree",
+        "label": "Árvore de Natal",
+        "file": "ornaments/tree.svg",
+        "kind": "svg",
+        "ratio": 1.231,
+        "bytes": 2694
+      }
+    ],
+    "backgrounds": [],
+    "elements": []
+  }
+}

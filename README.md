@@ -18,13 +18,25 @@ js/studio-engine.js   Mundo Doce Studio: motor de composição (Canvas 2D)
 js/studio-texts.js    textos automáticos por tema/objetivo
 js/studio-zip.js      gerador de ZIP sem dependências (store + CRC32)
 js/studio-catalog.js  catálogo HTML compartilhável (links por bolo)
+js/studio-assets.js   catálogo de assets (manifest + /api/assets) e carregamento
+js/studio-compose.js  renderizador de composições livres vindas da IA (Canvas)
 js/studio.js          Mundo Doce Studio: interface e fluxo
 css/studio.css        estilos do Studio
+api/gemini.js         backend seguro: diretor de arte (Gemini) → JSON de composição
+api/assets.js         lista os assets reais das pastas (fallback: assets/manifest.json)
+lib/composition.js    esquema, normalização e edições das composições (compartilhado)
+lib/asset-labels.js   rótulos em português dos assets
+scripts/build-assets.mjs  gera assets/manifest.json a partir das pastas
+assets/ornaments/     ilustrações de Natal (SVG)
+assets/backgrounds/   fundos (opcional — veja o LEIA-ME)
+assets/elements/      elementos extras (opcional — veja o LEIA-ME)
+vercel.json           duração das funções e inclusão dos assets no deploy
 css/polish.css        decoração em CSS e ajustes de desempenho (site público)
 js/util.js            esc/imgSrc sem Firebase (site abre sem esperar o banco)
 assets/img/           fotos reais           assets/ornaments/ ilustrações de Natal (SVG)
 tests.mjs             testes (node tests.mjs)
 tests-studio.mjs      testes do Studio (node tests-studio.mjs)
+tests-mass.mjs        testes da geração em massa e do catálogo de assets
 firestore.rules  firebase.json
 ```
 
@@ -51,6 +63,12 @@ Testes (Node 18+, sem dependências):
 ```
 node tests.mjs          # carrinho, preços e mensagem do WhatsApp
 node tests-studio.mjs   # layouts, textos, nomes, ZIP, grade do catálogo e links
+node tests-mass.mjs     # composições da IA, normalização, edições e assets reais
+```
+
+Após adicionar/remover arquivos em `assets/`, regenere o catálogo:
+```
+npm run build:assets    # grava assets/manifest.json
 ```
 
 ## 3) Primeiro acesso ao painel
@@ -81,6 +99,16 @@ node tests-studio.mjs   # layouts, textos, nomes, ZIP, grade do catálogo e link
     nome do produto e texto pequeno; mostrar/ocultar cada texto; mudar tamanho, cor,
     alinhamento e posição; adicionar textos livres com etiqueta legível; alterar layout/
     decoração/recorte; voltar ao layout original. A prévia e o PNG usam a mesma composição.
+  - **Gerar em massa (IA)** — o Gemini age como diretor de arte: recebe o produto,
+    a foto, o formato, o objetivo, o tema e as informações do post, e devolve um JSON
+    com a composição (fundo, recorte da foto, textos, ornamentos e logo), usando apenas
+    ids de assets que existem de verdade. Cada arte recebe uma composição própria —
+    não são cópias com cor trocada. Você escolhe um ou mais produtos, quantidade,
+    formato (Story 1080×1920, Post 1080×1080 ou Promo 1080×1350), objetivo e tema.
+    Os resultados aparecem um a um com progresso, e cada arte pode ser visualizada,
+    editada (textos arrastáveis, tamanho, cor, camadas), regenerada e baixada em PNG
+    ou em ZIP. A foto é sempre a original — a IA nunca desenha o produto. Requer
+    `GEMINI_API_KEY` na Vercel (veja Publicar).
   - **Tabela de 9 bolos** — catálogo vertical com até 9 bolos (foto, nome, preço e link
     de encomenda por bolo). A grade se adapta de 1 a 9 itens, respeita a área segura e não
     exibe preço ou link não informados. Exporta o banner em PNG e um catálogo HTML
@@ -105,8 +133,23 @@ removidos; o contato direto continua na seção **Contato** e no rodapé.
 
 ## 6) Publicar
 - **Firebase Hosting:** `firebase deploy` (public = `.`, sem sobrescrever arquivos).
-- Ou **Netlify / Vercel / GitHub Pages**: envie a pasta inteira. `/admin/` funciona como rota.
+- Ou **Netlify / GitHub Pages**: envie a pasta inteira. `/admin/` funciona como rota.
 - A Vercel publica o site; as regras do Firestore são publicadas no Console do Firebase.
+
+### Vercel + Gemini (geração em massa)
+O site continua estático; só as funções em `api/` rodam no servidor.
+1. Importe o repositório na Vercel (framework **Other**, sem build).
+2. **Settings → Environment Variables** → crie `GEMINI_API_KEY` com sua chave do
+   Google AI Studio (https://aistudio.google.com/apikey). Ela fica só no servidor e
+   **nunca** vai para o navegador. Opcional: `GEMINI_MODEL` (padrão `gemini-2.5-flash`).
+3. Faça o deploy. `vercel.json` já define `maxDuration: 60` para `/api/gemini` e inclui
+   `assets/**` em `/api/assets`.
+4. Abra o painel → **Mundo Doce Studio** → **Gerar em massa**. Sem a chave, a ferramenta
+   avisa que a IA não está configurada; as outras duas ferramentas seguem funcionando.
+
+Localmente a geração pela IA exige as mesmas variáveis (por exemplo num `.env` ou
+`vercel dev`); não coloque a chave em arquivos versionados. Sem chave, os testes e o
+resto do Studio funcionam normalmente.
 
 ## 7) ImgBB
 A chave fornecida já vem pré-configurada. Troque/teste em **Configurações → ImgBB**

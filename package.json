@@ -1,0 +1,13 @@
+{
+  "name": "mundo-doce-confeitaria",
+  "private": true,
+  "type": "module",
+  "description": "Site estático + Mundo Doce Studio (gerador de artes em Canvas)",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build:assets": "node scripts/build-assets.mjs",
+    "test": "node tests.mjs && node tests-studio.mjs && node tests-mass.mjs"
+  }
+}

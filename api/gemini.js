@@ -53,6 +53,7 @@ function pickModel(value) {
 const MODEL_CACHE_MS = 5 * 60 * 1000;
 const MODEL_SKIP = /(tts|image|live|audio|embedding|vision|exp\b|preview)/i;
 let modelCache = { at: 0, models: [] };
+let lastGoodModel = "";
 
 /** Ordena modelos: versão mais alta primeiro, flash antes de lite. */
 function scoreModel(id) {
@@ -518,27 +519,40 @@ async function handleProduct(res, body, apiKey, clock) {
     seen.add(name);
     order.push(name);
   };
+  addModel(requested || lastGoodModel || primary);
   addModel(primary);
   FALLBACK_MODELS.forEach(addModel);
-  (await listModels(apiKey))
-    .slice()
-    .sort((a, b) => scoreModel(b) - scoreModel(a))
-    .slice(0, 3)
-    .forEach(addModel);
+  // Não consulta /v1beta/models antes de tentar: isso gastava segundos à toa.
+  // A lista da chave só entra se os modelos conhecidos falharem (abaixo).
+  let listed = false;
 
   let text = null;
   let usedModel = "";
   let lastErr = null;
   let timedOut = false;
 
-  for (const model of order) {
+  for (let i = 0; i < order.length; i++) {
+    const model = order[i];
     if (timeLeft(clock) < 6000) { timedOut = true; break; }
     try {
       const config = generationConfigFor(model, 1, PRODUCT_SCHEMA);
-      config.maxOutputTokens = 2048;
-      const result = await callGemini(model, apiKey, payload, Math.min(20000, timeLeft(clock) - 2000), 1, config);
+      config.maxOutputTokens = 1024;
+      // Sem "raciocínio" longo: cadastro de produto é uma tarefa simples.
+      // Modelos 2.5+/3 gastavam o tempo pensando e estouravam o 504.
+      if (/^gemini-(2\.5|[3-9]|\d{2,})/.test(model)) config.thinkingConfig = /^gemini-2\.5-pro/.test(model) ? { thinkingBudget: 128 } : { thinkingBudget: 0 };
+      const attempt = cfg => callGemini(model, apiKey, payload, Math.min(10000, timeLeft(clock) - 2000), 1, cfg);
+      let result;
+      try {
+        result = await attempt(config);
+      } catch (e1) {
+        if (e1.status === 400 && config.thinkingConfig && timeLeft(clock) > 8000) {
+          delete config.thinkingConfig;
+          result = await attempt(config);
+        } else throw e1;
+      }
       text = result.text;
       usedModel = model;
+      lastGoodModel = model;
       break;
     } catch (err) {
       lastErr = err;
@@ -560,12 +574,20 @@ async function handleProduct(res, body, apiKey, clock) {
       }
       const hint = /models\/([a-z0-9][a-z0-9._-]{2,63})/i.exec(err.message || "");
       if (hint) addModel(hint[1]);
+      if (i === order.length - 1 && !listed && timeLeft(clock) > 12000) {
+        listed = true;
+        (await listModels(apiKey))
+          .slice()
+          .sort((a, b) => scoreModel(b) - scoreModel(a))
+          .slice(0, 2)
+          .forEach(addModel);
+      }
     }
   }
 
   if (!text) {
     if (timedOut) {
-      return res.status(504).json({
+      return res.status(503).json({
         error: "O Gemini demorou demais para responder. Tente de novo em alguns segundos.",
         code: "gemini_timeout",
         models: order

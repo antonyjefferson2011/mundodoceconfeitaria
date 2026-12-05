@@ -105,7 +105,9 @@ function cardHTML(p) {
   const sel = chosen[p.id] ?? (opts[0]?.label || "");
   const found = opts.find(o => o.label === sel);
   const price = found && found.price > 0 ? found.price : (Number(p.price) || 0);
+  const image = p.image ? imgSrc(p.image) : "";
   return `<div class="row" data-id="${esc(p.id)}">
+    ${image ? `<button type="button" class="row-img" data-full="${esc(image)}" aria-label="Ampliar foto de ${esc(p.name)}"><img src="${esc(image)}" alt="${esc(p.name)}" width="84" height="84" loading="lazy" decoding="async"></button>` : `<span class="row-img row-img--empty" aria-hidden="true"></span>`}
     <div class="row-info">
       <h3>${esc(p.name)}</h3>
       ${opts.length ? `<select data-a="opt" aria-label="Tamanho de ${esc(p.name)}">${opts.map(o => `<option value="${esc(o.label)}"${o.label === sel ? " selected" : ""}>${esc(o.label)}${o.price > 0 ? " · " + money(o.price) : ""}</option>`).join("")}</select>` : ""}
@@ -127,16 +129,25 @@ function renderChips() {
     .join("");
 }
 
+const CAT_ICONS = [
+  [/bolo|torta|naked/i, "cake-128.png"], [/cupcake|muffin/i, "muffin-128.png"],
+  [/brownie/i, "brownie-128.png"], [/cookie|biscoito/i, "cookie-128.png"],
+  [/donut|rosca/i, "donut-128.png"], [/pudim|mousse|sobremesa|pote|gelad/i, "pudding-128.png"],
+  [/chocolate|trufa|bombom/i, "chocolate-128.png"], [/maca|doce|brigadeiro/i, "macaron-128.png"],
+  [/kit|present|cesta/i, "cake-128.png"]
+];
+const catIcon = c => `assets/elements/${(CAT_ICONS.find(([re]) => re.test(c)) || [0, "cake-128.png"])[1]}`;
+
 function renderGrid() {
   const grid = $("#grid");
   const cats = active === "Todos" ? categories : [active];
   let html = "";
   cats.forEach(c => {
     const list = products.filter(p => (p.category || "Outros") === c);
-    if (list.length) html += `<section class="cat"><h2>${esc(c)}</h2>${list.map(cardHTML).join("")}</section>`;
+    if (list.length) html += `<section class="cat"><h2><img src="${catIcon(c)}" alt="" width="28" height="28" loading="lazy">${esc(c)}</h2>${list.map(cardHTML).join("")}</section>`;
   });
   const rest = active === "Todos" ? products.filter(p => !p.category) : [];
-  if (rest.length) html += `<section class="cat"><h2>Outros</h2>${rest.map(cardHTML).join("")}</section>`;
+  if (rest.length) html += `<section class="cat"><h2><img src="${catIcon("")}" alt="" width="28" height="28" loading="lazy">Outros</h2>${rest.map(cardHTML).join("")}</section>`;
   grid.innerHTML = html || `<p class="empty-note">Ainda não há produtos. Fale com a gente no WhatsApp.</p>`;
 }
 
@@ -331,7 +342,7 @@ document.addEventListener("change", e => {
 });
 
 document.addEventListener("click", e => {
-  const el = e.target.closest("[data-a],[data-c],#openCart,#closeCart,#overlay,#cartBar,#finish,#clearCart,#goShop");
+  const el = e.target.closest("[data-a],[data-c],[data-full],.lightbox,#openCart,#closeCart,#overlay,#cartBar,#finish,#clearCart,#goShop");
   if (!el) return;
 
   if (el.dataset.c) { active = el.dataset.c; renderChips(); renderGrid(); return; }

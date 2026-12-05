@@ -69,6 +69,7 @@ export function mountStudio(root) {
       theme: "natal",
       info: "",
       price: "",
+      model: "",
       includeContact: true,
       running: false,
       items: [],
@@ -351,6 +352,13 @@ export function mountStudio(root) {
               <select class="st-mass-select" data-mass="theme" id="st-mass-theme"></select>
               <label class="st-check st-mass-contact"><input type="checkbox" data-mass="contact" checked> Incluir Instagram e WhatsApp no rodapé</label>
 
+              <div class="st-card-head st-gap"><h3>Modelo da IA <span class="st-optional">avançado</span></h3></div>
+              <label class="st-mass-model">Modelo do Gemini
+                <input class="st-mass-select" id="st-mass-model" list="st-mass-model-list" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Padrão da Vercel">
+              </label>
+              <datalist id="st-mass-model-list"></datalist>
+              <p class="st-hint">Em branco usa o modelo padrão do servidor. Se der erro de modelo, escreva outro (ex.: <b>gemini-2.0-flash</b>) e gere de novo.</p>
+
               <div class="st-run">
                 <button class="st-generate" data-s="mass-generate" id="st-mass-btn" disabled>
                   ${ICONS.spark}
@@ -459,6 +467,8 @@ export function mountStudio(root) {
     massFormats: q("#st-mass-formats"),
     massObjectives: q("#st-mass-objectives"),
     massTheme: q("#st-mass-theme"),
+    massModel: q("#st-mass-model"),
+    massModelList: q("#st-mass-model-list"),
     massQty: q("#st-mass-qty"),
     massBtn: q("#st-mass-btn"),
     massBtnLabel: q("#st-mass-btn-label"),
@@ -1627,6 +1637,29 @@ export function mountStudio(root) {
     { id: "promo", label: "Post 4:5" }
   ];
   const MASS_LIMIT = 18;
+  const MODEL_KEY = "md.studio.model";
+  const SUGGESTED_MODELS = [
+    "gemini-2.5-flash",
+    "gemini-2.5-pro",
+    "gemini-2.0-flash",
+    "gemini-2.0-flash-lite",
+    "gemini-1.5-flash",
+    "gemini-1.5-pro"
+  ];
+
+  function storeMassModel(value) {
+    state.mass.model = value;
+    try {
+      if (value) localStorage.setItem(MODEL_KEY, value);
+      else localStorage.removeItem(MODEL_KEY);
+    } catch (e) { /* navegador sem localStorage */ }
+  }
+
+  function renderMassModels() {
+    if (!el.massModelList) return;
+    const list = state.mass.api?.models?.length ? state.mass.api.models : SUGGESTED_MODELS;
+    el.massModelList.innerHTML = list.map(m => `<option value="${esc(m)}"></option>`).join("");
+  }
 
   const massSelectedProducts = () => {
     const ids = new Set(state.mass.selected);
@@ -1663,10 +1696,13 @@ export function mountStudio(root) {
       state.mass.api = {
         ok: res.ok,
         configured: res.ok && !!data.configured,
+        model: res.ok ? String(data.model || "") : "",
+        models: res.ok && Array.isArray(data.models) ? data.models.filter(m => typeof m === "string") : [],
         message: res.ok
           ? (data.configured ? "" : "Falta configurar GEMINI_API_KEY na Vercel para usar a IA.")
           : "A geração com IA só funciona no site publicado na Vercel (aqui o /api não responde)."
       };
+      renderMassModels();
     } catch (e) {
       state.mass.api = {
         ok: false,
@@ -1780,7 +1816,8 @@ export function mountStudio(root) {
       el.massNote.textContent = api.message;
     } else {
       const formats = state.mass.formats.map(f => MASS_FORMATS.find(x => x.id === f)?.label).join(" + ");
-      el.massNote.textContent = `${total} arte(s) · ${formats || "escolha um formato"} · ${count} produto(s)`;
+      const model = state.mass.model || api?.model || "";
+      el.massNote.textContent = `${total} arte(s) · ${formats || "escolha um formato"} · ${count} produto(s)${model ? ` · ${model}` : ""}`;
     }
   }
 
@@ -1928,6 +1965,7 @@ export function mountStudio(root) {
               about: business.about
             },
             assets: assetsPayload,
+            model: state.mass.model || undefined,
             seed: Math.floor(Math.random() * 90000) + 1000
           });
           (data.warnings || []).forEach(w => state.mass.warnings.push(w));
@@ -1982,6 +2020,7 @@ export function mountStudio(root) {
         includeContact: state.mass.includeContact,
         business: state.business || DEFAULT_BUSINESS,
         assets: manifestForPrompt(state.assetManifest),
+        model: state.mass.model || undefined,
         seed: Math.floor(Math.random() * 90000) + 1000
       });
       const rawPlan = (data.arts || [])[0];
@@ -2279,6 +2318,10 @@ export function mountStudio(root) {
     if (t.dataset.mass === "contact") {
       state.mass.includeContact = t.checked;
     }
+    if (t.id === "st-mass-model") {
+      storeMassModel(String(t.value || "").trim());
+      updateMassControls();
+    }
     if (t.dataset.mass === "price") {
       state.mass.price = t.value;
     }
@@ -2385,12 +2428,20 @@ export function mountStudio(root) {
   }, { signal });
 
   /* ---------------- boot ---------------- */
+  try {
+    const saved = localStorage.getItem(MODEL_KEY) || "";
+    if (saved) {
+      state.mass.model = saved;
+      if (el.massModel) el.massModel.value = saved;
+    }
+  } catch (e) { /* navegador sem localStorage */ }
   renderThemes();
   renderObjectives();
   renderGallery();
   renderCatalogThemes();
   renderCatalogItems();
   renderMassOptions();
+  renderMassModels();
   renderMassResults();
   updateMassControls();
   updateControls();

@@ -585,6 +585,8 @@
   background:#fff;color:var(--st-ink);
 }
 .st-mass-contact{margin-top:12px;font-size:.74rem!important}
+.st-mass-model{display:block;font-size:.78rem;color:var(--st-muted);margin-bottom:2px}
+.st-mass-model input{margin-top:4px}
 .st-edit-group textarea{width:100%;font:inherit;font-size:.83rem;padding:8px 10px;border-radius:8px;border:1px solid var(--st-line)}
 .st-gallery .st-shot[style]{aspect-ratio:auto}
 

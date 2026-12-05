@@ -4,7 +4,7 @@ import {
 } from "./db.js";
 import { IMGBB_DEFAULT_KEY, SEED_PRODUCTS, SEED_GALLERY, DEFAULT_CATEGORIES } from "./config.js";
 import { brl, brDate } from "./cart.js";
-import { mountStudio } from "./studio.js";
+import { mountStudio } from "./studio.js?v=2026u";
 
 const $ = s => document.querySelector(s);
 const B = "../";                                   // prefixo de imagens locais (a página está em /admin/)

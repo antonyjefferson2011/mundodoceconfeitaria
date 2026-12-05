@@ -146,6 +146,10 @@ O site continua estático; só as funções em `api/` rodam no servidor.
    `assets/**` em `/api/assets`.
 4. Abra o painel → **Mundo Doce Studio** → **Gerar em massa**. Sem a chave, a ferramenta
    avisa que a IA não está configurada; as outras duas ferramentas seguem funcionando.
+   Se aparecer erro de modelo indisponível, use o campo **Modelo da IA** (bloco avançado)
+   para digitar outro modelo do Gemini, como `gemini-2.0-flash`. O nome fica salvo no
+   navegador e cada requisição manda o modelo escolhido; em branco vale o `GEMINI_MODEL`
+   (ou o padrão `gemini-2.5-flash`).
 
 Localmente a geração pela IA exige as mesmas variáveis (por exemplo num `.env` ou
 `vercel dev`); não coloque a chave em arquivos versionados. Sem chave, os testes e o

@@ -12,6 +12,7 @@
      objective: "divulgar" | "encomendas" | ...,
      theme:    "natal" | ... | "livre",
      info:     "informações que devem aparecer",
+     model:    "gemini-2.5-flash" (opcional: troca o modelo do Gemini),
      includeContact: true,
      business: { name, instagram, whatsappLabel, about },
      assets:   { ornaments:[{id,label}], backgrounds:[...], elements:[...] }
@@ -29,7 +30,23 @@ import {
 
 const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 const FALLBACK_MODEL = "gemini-2.0-flash";
-const ENDPOINT = model => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+// Sugestões para o campo "Modelo da IA" do Studio. O usuário pode digitar outro.
+const SUGGESTED_MODELS = [
+  "gemini-2.5-flash",
+  "gemini-2.5-pro",
+  "gemini-2.0-flash",
+  "gemini-2.0-flash-lite",
+  "gemini-1.5-flash",
+  "gemini-1.5-pro"
+];
+const MODEL_RE = /^[a-z0-9][a-z0-9._-]{2,63}$/i;
+const ENDPOINT = model => `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+
+/** Nome de modelo vindo do cliente: só letras, números, ponto, hífen e _. */
+function pickModel(value) {
+  const raw = clean(value, 80).replace(/^models\//i, "");
+  return MODEL_RE.test(raw) ? raw : "";
+}
 
 const MAX_BODY = 6 * 1024 * 1024; // 6 MB (foto já vem reduzida pelo cliente)
 const MAX_ARTS = 6;
@@ -326,6 +343,8 @@ export default async function handler(req, res) {
       ok: true,
       configured: !!process.env.GEMINI_API_KEY,
       model: DEFAULT_MODEL,
+      fallback: FALLBACK_MODEL,
+      models: SUGGESTED_MODELS,
       formats: FORMAT_IDS
     });
   }
@@ -376,29 +395,43 @@ export default async function handler(req, res) {
     }
   };
 
+  const requestedModel = pickModel(body.model);
+  if (body.model && !requestedModel) warnings.push("O nome do modelo enviado é inválido; usei o modelo padrão.");
+
   let result;
-  let model = DEFAULT_MODEL;
+  let model = requestedModel || DEFAULT_MODEL;
+  const fallbackModel = FALLBACK_MODEL && FALLBACK_MODEL !== model ? FALLBACK_MODEL : "";
   try {
     result = await callGemini(model, apiKey, payload);
   } catch (err) {
-    const retryable = err.status === 404 || /not found|not supported/i.test(err.message || "");
+    const retryable = err.status === 404 || /not found|not supported|not available|does not exist/i.test(err.message || "");
     if (!retryable) {
       const status = err.status === 429 ? 429 : err.status >= 500 ? 502 : 400;
       return res.status(status).json({
         error: err.status === 429
           ? "O Gemini está recebendo muitas solicitações agora. Tente de novo em alguns segundos."
           : `Falha ao falar com o Gemini: ${err.message}`,
-        code: "gemini_error"
+        code: "gemini_error",
+        model
       });
     }
-    model = FALLBACK_MODEL;
+    if (!fallbackModel) {
+      return res.status(400).json({
+        error: `O modelo "${model}" não está disponível para esta chave (${err.message}). Escolha outro no campo “Modelo da IA” e gere de novo.`,
+        code: "model_not_found",
+        model
+      });
+    }
+    const failedModel = model;
+    model = fallbackModel;
     try {
       result = await callGemini(model, apiKey, payload);
-      warnings.push(`Modelo ${DEFAULT_MODEL} indisponível; usei ${model}.`);
+      warnings.push(`O modelo ${failedModel} não respondeu; usei ${model}. Se preferir outro, mude no campo “Modelo da IA”.`);
     } catch (second) {
       return res.status(400).json({
-        error: `Falha ao falar com o Gemini: ${second.message}`,
-        code: "gemini_error"
+        error: `Nem o modelo "${failedModel}" nem o reserva "${model}" responderam (${second.message}). Escolha outro no campo “Modelo da IA” e gere de novo.`,
+        code: "model_not_found",
+        model: failedModel
       });
     }
   }

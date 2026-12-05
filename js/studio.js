@@ -8,7 +8,7 @@
 import { getBusiness, esc } from "./db.js";
 import { DEFAULT_BUSINESS } from "./config.js";
 import {
-  THEMES, OBJECTIVES, DECO_LEVELS, LAYOUTS, FOCUS_OPTIONS, CATALOG_STYLES,
+  THEMES, OBJECTIVES, DECO_LEVELS, LAYOUTS, FOCUS_OPTIONS, CATALOG_STYLES, SAFE,
   renderStory, renderCatalog, loadAssets, loadImage, loadFonts, pickLayout,
   storyFilename, formatPrice, themeById, hashString
 } from "./studio-engine.js";
@@ -74,6 +74,7 @@ export function mountStudio(root) {
   let fontsPromise = null;
   let toastTimer = 0;
   let editorTimer = 0;
+  let modalCtrl = null;
   let catalogTimer = 0;
 
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : "it-" + Date.now() + "-" + Math.random().toString(16).slice(2));
@@ -668,7 +669,7 @@ export function mountStudio(root) {
       await ensureFonts();
       await ensureLogo();
       const canvas = document.createElement("canvas");
-      renderStory(canvas, {
+      const info = renderStory(canvas, {
         img: it.img,
         themeId: (state.batch || { theme: state.theme }).theme,
         layoutIndex: it.layout ?? pickLayout(it.index, it.variant || 0),
@@ -691,6 +692,7 @@ export function mountStudio(root) {
       pctx.imageSmoothingQuality = "high";
       pctx.drawImage(canvas, 0, 0, prev.width, prev.height);
       it.preview = prev.toDataURL("image/jpeg", 0.86);
+      it.boxes = info?.boxes || [];
       it.blob = blob;
       it.status = "pronto";
       canvas.width = 0;
@@ -827,6 +829,97 @@ export function mountStudio(root) {
     if (img && it.preview) img.src = it.preview;
   }
 
+  const ROLE_LABEL = {
+    kicker: "Texto pequeno",
+    title: "Título",
+    subtitle: "Subtítulo",
+    cta: "Chamada",
+    price: "Preço"
+  };
+
+  // Desenha as alças de arraste sobre a prévia, na posição real de cada texto.
+  function layoutHandles(it) {
+    const stage = el.modal.querySelector("#st-stage");
+    const handles = el.modal.querySelector("#st-handles");
+    if (!stage || !handles) return;
+    const img = stage.querySelector("img");
+    const width = img?.clientWidth || stage.clientWidth;
+    if (!width) return;
+    const scale = width / 1080;
+    handles.innerHTML = (it.boxes || []).map((box, i) => {
+      const label = box.role.startsWith("extra:") ? "Texto livre" : (ROLE_LABEL[box.role] || box.role);
+      return `<button type="button" class="st-handle" data-box-index="${i}" data-role="${esc(box.role)}" tabindex="-1" aria-label="Arrastar ${esc(label)}"
+        style="left:${box.x * scale}px;top:${box.y * scale}px;width:${Math.max(30, box.w * scale)}px;height:${Math.max(20, box.h * scale)}px">
+        <span>${esc(label)}</span>
+      </button>`;
+    }).join("");
+  }
+
+  // Arrastar como no Canva: segura o texto na prévia e move na horizontal/vertical.
+  function bindStageDrag(it) {
+    if (modalCtrl) modalCtrl.abort();
+    modalCtrl = new AbortController();
+    const { signal } = modalCtrl;
+    const stage = el.modal.querySelector("#st-stage");
+    if (!stage) return;
+    const img = stage.querySelector("img");
+    img?.addEventListener("load", () => layoutHandles(it), { signal });
+    if (img?.complete) layoutHandles(it);
+    window.addEventListener("resize", () => layoutHandles(it), { signal });
+
+    let drag = null;
+    stage.addEventListener("pointerdown", e => {
+      const handle = e.target.closest(".st-handle");
+      if (!handle) return;
+      const box = (it.boxes || [])[Number(handle.dataset.boxIndex)];
+      if (!box) return;
+      e.preventDefault();
+      handle.setPointerCapture?.(e.pointerId);
+      const rect = img.getBoundingClientRect();
+      drag = {
+        handle, role: box.role, scale: rect.width / 1080,
+        startX: e.clientX, startY: e.clientY, dx: 0, dy: 0,
+        left: parseFloat(handle.style.left), top: parseFloat(handle.style.top)
+      };
+      handle.classList.add("dragging");
+    }, { signal });
+
+    stage.addEventListener("pointermove", e => {
+      if (!drag) return;
+      drag.dx = e.clientX - drag.startX;
+      drag.dy = e.clientY - drag.startY;
+      drag.handle.style.left = `${drag.left + drag.dx}px`;
+      drag.handle.style.top = `${drag.top + drag.dy}px`;
+    }, { signal });
+
+    const finish = () => {
+      if (!drag) return;
+      const d = drag;
+      drag = null;
+      d.handle.classList.remove("dragging");
+      if (Math.abs(d.dx) < 2 && Math.abs(d.dy) < 2) return;
+      const cdx = d.dx / d.scale;
+      const cdy = d.dy / d.scale;
+      if (d.role.startsWith("extra:")) {
+        const id = d.role.slice(6);
+        const extra = (it.extras || []).find(x => x.id === id);
+        if (!extra) return;
+        const spanX = SAFE.right - SAFE.left;
+        const spanY = SAFE.bottom - SAFE.top;
+        extra.x = Math.min(1, Math.max(0, (Number(extra.x) || 0.5) + cdx / spanX));
+        extra.y = Math.min(1, Math.max(0, (Number(extra.y) || 0.5) + cdy / spanY));
+      } else {
+        const st = { ...(it.style?.[d.role] || {}) };
+        st.dx = Math.round(Math.max(-540, Math.min(540, (Number(st.dx) || 0) + cdx)));
+        st.dy = Math.round(Math.max(-540, Math.min(540, (Number(st.dy) || 0) + cdy)));
+        it.style = { ...(it.style || {}), [d.role]: st };
+      }
+      scheduleEditor();
+    };
+    stage.addEventListener("pointerup", finish, { signal });
+    stage.addEventListener("pointercancel", finish, { signal });
+  }
+
   function themePalette() {
     return themeById(state.batch?.theme || state.theme).pal;
   }
@@ -934,8 +1027,11 @@ export function mountStudio(root) {
         </div>
         <div class="st-modal-body">
           <div class="st-modal-view">
-            <img id="st-edit-preview" src="${it.preview || ""}" alt="Prévia ampliada do story">
-            <p class="st-modal-view-note">Prévia 9:16 — o download usa esta composição.</p>
+            <div class="st-stage" id="st-stage">
+              <img id="st-edit-preview" src="${it.preview || ""}" alt="Prévia ampliada do story">
+              <div class="st-handles" id="st-handles"></div>
+            </div>
+            <p class="st-modal-view-note">Arraste qualquer texto na prévia para posicionar — como no Canva. O download usa esta composição.</p>
           </div>
           <div class="st-modal-fields">
             <label>Nome do produto <span class="st-optional">vai no arquivo</span>
@@ -996,6 +1092,7 @@ export function mountStudio(root) {
       </div>`;
     el.modal.hidden = false;
     el.modal.dataset.item = it.id;
+    bindStageDrag(it);
   }
 
   const scheduleEditor = debounce(async () => {
@@ -1003,6 +1100,7 @@ export function mountStudio(root) {
     if (!it) return;
     await renderItem(it, { quiet: true });
     refreshEditorPreview(it);
+    layoutHandles(it);
   }, 220);
 
   function applyEditorValue(target) {
@@ -1054,6 +1152,7 @@ export function mountStudio(root) {
   }
 
   function closeModal() {
+    if (modalCtrl) { modalCtrl.abort(); modalCtrl = null; }
     el.modal.hidden = true;
     el.modal.innerHTML = "";
     el.lightbox.hidden = true;

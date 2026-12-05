@@ -422,6 +422,32 @@
 /* ---------- editor ---------- */
 .st-modal-wide{width:min(960px,100%)}
 .st-modal-wide .st-modal-body{grid-template-columns:300px minmax(0,1fr)}
+
+/* ---------- prévia com arraste (estilo Canva) ---------- */
+.st-stage{
+  position:relative;width:100%;max-width:calc(52vh * 9 / 16);
+  aspect-ratio:9 / 16;margin:0 auto;touch-action:none;
+}
+.st-stage img{width:100%;height:100%;max-height:none;object-fit:fill;display:block}
+.st-handles{position:absolute;inset:0;pointer-events:none}
+.st-handle{
+  position:absolute;margin:0;padding:0;pointer-events:auto;cursor:grab;
+  border:1px dashed rgba(255,253,248,.92);border-radius:6px;
+  background:rgba(32,69,58,.14);box-shadow:0 0 0 1px rgba(20,40,32,.32);
+  font:inherit;text-align:left;touch-action:none;
+}
+.st-handle:hover{border-style:solid;background:rgba(32,69,58,.26)}
+.st-handle.dragging{cursor:grabbing;border-style:solid;border-color:#FBF7EF;background:rgba(32,69,58,.34)}
+.st-handle span{
+  position:absolute;left:-1px;top:-20px;white-space:nowrap;
+  font-size:.56rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
+  color:#1E3A2F;background:#FBF7EF;border-radius:4px;padding:2px 6px;
+  box-shadow:0 2px 6px rgba(18,30,24,.28);pointer-events:none;
+}
+.st-handle.dragging span{background:#20453A;color:#FFF8EC}
+@media(max-width:860px){
+  .st-stage{max-width:calc(38vh * 9 / 16)}
+}
 .st-modal-view-note{font-size:.68rem;color:var(--st-muted);text-align:center;margin-top:8px;line-height:1.4}
 .st-modal-fields input[type=color]{
   padding:2px;height:34px;width:46px;cursor:pointer;flex:none;

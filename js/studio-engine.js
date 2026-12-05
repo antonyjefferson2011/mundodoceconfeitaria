@@ -98,7 +98,27 @@ export const LAYOUTS = [
   { id: "diagonal", label: "Banda diagonal" },
   { id: "circulo", label: "Círculo em destaque" },
   { id: "cartaz", label: "Cartaz com etiqueta" },
-  { id: "banner", label: "Faixa de festa" }
+  { id: "banner", label: "Faixa de festa" },
+  { id: "faixa-topo", label: "Faixa no topo" },
+  { id: "bloco-duplo", label: "Bloco duplo" },
+  { id: "triptico", label: "Tríptico vertical" },
+  { id: "barra-lateral", label: "Barra lateral colorida" },
+  { id: "janela", label: "Janela com moldura dupla" },
+  { id: "placa", label: "Placa flutuante" },
+  { id: "postal", label: "Postal com picote" },
+  { id: "balao", label: "Balão de fala" },
+  { id: "colunas", label: "Colunas editoriais" },
+  { id: "panorama", label: "Panorama" },
+  { id: "capsula", label: "Foto em cápsula" },
+  { id: "grade", label: "Grade editorial" },
+  { id: "faixas", label: "Faixas superior e inferior" },
+  { id: "arco-cheio", label: "Arco alto + texto embaixo" },
+  { id: "etiqueta", label: "Etiqueta central" },
+  { id: "manchete", label: "Manchete de revista" },
+  { id: "canto", label: "Bloco no canto" },
+  { id: "moldura-fina", label: "Moldura fina dourada" },
+  { id: "cortina", label: "Cortinas laterais" },
+  { id: "selo", label: "Selo grande com foto redonda" }
 ];
 
 export const FOCUS_OPTIONS = [
@@ -217,6 +237,21 @@ export function formatPrice(value) {
 // cada texto sem recompor o layout do zero. O ajuste é aplicado no momento
 // em que o texto é desenhado.
 let ACTIVE_STYLE = null;
+// Caixas de texto desenhadas na última composição: o editor usa essas
+// coordenadas para permitir arrastar cada texto direto na prévia.
+let ACTIVE_BOXES = null;
+
+function noteBox(role, x, y, w, h, align) {
+  if (!ACTIVE_BOXES || !role) return;
+  ACTIVE_BOXES.push({
+    role,
+    x: Math.round(x),
+    y: Math.round(y),
+    w: Math.round(Math.max(24, w)),
+    h: Math.round(Math.max(18, h)),
+    align
+  });
+}
 
 export function textStyleOpts(o, style = ACTIVE_STYLE) {
   const st = o.role && style ? style[o.role] : null;
@@ -235,8 +270,10 @@ export function textStyleOpts(o, style = ACTIVE_STYLE) {
     out.align = st.align;
     out.x = st.align === "center" ? left + width / 2 : st.align === "right" ? left + width : left;
   }
+  const dx = Number(st.dx);
+  if (dx) out.x += Math.max(-540, Math.min(540, dx));
   const dy = Number(st.dy);
-  if (dy) out.y += Math.max(-420, Math.min(420, dy));
+  if (dy) out.y += Math.max(-540, Math.min(540, dy));
   return out;
 }
 
@@ -288,6 +325,7 @@ function drawExtras(ctx, S) {
     }
 
     textBlock(ctx, text, {
+      role: extra.id ? "extra:" + extra.id : "",
       x: tx, y: ty, size, maxWidth,
       align: extra.color ? align : "left",
       color,
@@ -437,6 +475,7 @@ function drawPhoto(ctx, img, x, y, w, h, opts = {}) {
 
 function textBlock(ctx, text, o) {
   if (!text || !String(text).trim()) return { h: 0, size: 0, lines: [] };
+  const role = o.role;
   o = textStyleOpts(o);
   const {
     x, y, size, maxWidth, family = SERIF, weight = 600, color = "#000",
@@ -470,20 +509,17 @@ function textBlock(ctx, text, o) {
     ctx.shadowOffsetY = 4;
   }
   res.lines.forEach((line, i) => ctx.fillText(line, x, y + i * lh));
+  const widest = res.lines.reduce((max, line) => Math.max(max, ctx.measureText(line).width), 0);
+  const bw = Math.min(maxWidth, Math.ceil(widest));
+  noteBox(role, align === "center" ? x - bw / 2 : align === "right" ? x - bw : x, y, bw, res.lines.length * lh, align);
   ctx.restore();
   return { h: res.lines.length * lh, size: s, lines: res.lines };
 }
 
 function kicker(ctx, text, o) {
   if (!text) return;
-  const st = o.role && ACTIVE_STYLE ? ACTIVE_STYLE[o.role] : null;
-  if (st) {
-    o = { ...o };
-    const scale = Number(st.scale);
-    if (scale) o.size = Math.max(13, Math.round((o.size || 24) * Math.max(0.55, Math.min(1.7, scale))));
-    if (st.color) o.color = st.color;
-    if (st.dy) o.y += Math.max(-300, Math.min(300, Number(st.dy) || 0));
-  }
+  const role = o.role;
+  o = textStyleOpts(o);
   const { x, y, color, align = "left", size = 24, ls = 6, weight = 600 } = o;
   ctx.save();
   let s = size;
@@ -498,11 +534,14 @@ function kicker(ctx, text, o) {
   ctx.textAlign = align;
   ctx.textBaseline = "top";
   ctx.fillText(str, x, y);
+  const tw = Math.min(900, ctx.measureText(str).width);
+  noteBox(role, align === "center" ? x - tw / 2 : align === "right" ? x - tw : x, y, tw, s * 1.2, align);
   ctx.restore();
 }
 
 function pill(ctx, text, o) {
   if (!text) return { w: 0, h: 0, x: o.x, y: o.y };
+  const role = o.role;
   o = textStyleOpts(o);
   if (o.color) o.fg = o.color;
   const {
@@ -530,6 +569,7 @@ function pill(ctx, text, o) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(text, px + w / 2, y + h / 2 + 1);
+  noteBox(role, px, y, w, h, "center");
   ctx.restore();
   return { w, h, x: px };
 }
@@ -777,10 +817,19 @@ function drawOrnament(ctx, asset, x, y, w, rot, opacity) {
   ctx.restore();
 }
 
+const DECOR_FALLBACK = [
+  { key: "star", x: 986, y: 320, w: 62, rot: -8 },
+  { key: "snow", x: 96, y: 1464, w: 58, rot: 0 },
+  { key: "pine-branch", x: 1006, y: 1040, w: 290, rot: 92 },
+  { key: "ornament", x: 70, y: 820, w: 78, rot: 0 },
+  { key: "baubles", x: 996, y: 640, w: 170, rot: 0 },
+  { key: "bow", x: 128, y: 560, w: 118, rot: 6 }
+];
+
 function decorate(ctx, S, layoutId) {
   const level = Number(S.decoLevel) || 0;
   if (!level || !S.assets) return;
-  const slots = (DECOR_SLOTS[layoutId] || []).filter(s => S.pal.deco.includes(s.key));
+  const slots = (DECOR_SLOTS[layoutId] || DECOR_FALLBACK).filter(s => S.pal.deco.includes(s.key));
   if (!slots.length) return;
   const rnd = mulberry32((S.seed ^ 0x9E3779B9) >>> 0);
   const shuffled = slots.slice();
@@ -1431,6 +1480,755 @@ function layoutBanner(ctx, S) {
   decorate(ctx, S, "banner");
 }
 
+/* ---------------- blocos reutilizáveis dos templates novos ---------------- */
+
+// Empilha kicker → título → subtítulo → preço → CTA mantendo o ritmo
+// vertical e respeitando um limite inferior (área segura do Story).
+function textStack(ctx, S, o = {}) {
+  const p = S.pal;
+  const t = S.texts || {};
+  const {
+    x = SAFE.left, y = 500, w = 640, align = "left",
+    ink = p.ink, soft = p.soft, kickerColor = p.accent,
+    titleSize = 80, titleLines = 3, titleMin,
+    subSize = 28, subLines = 3, price = true, cta = true,
+    ctaBg = p.accent, ctaFg = p.onAccent, ctaH = 74,
+    gap = 16, maxBottom = 1520
+  } = o;
+  let cy = y;
+  if (o.kicker !== false && t.kicker) {
+    kicker(ctx, t.kicker, { role: "kicker", x, y: cy, color: kickerColor, align });
+    cy += 44;
+  }
+  if (o.title !== false && t.title) {
+    const title = textBlock(ctx, t.title, {
+      role: "title", x, y: cy, size: titleSize, maxWidth: w, align,
+      color: ink, maxLines: titleLines, lineH: 1.05,
+      minSize: titleMin || Math.round(titleSize * 0.58)
+    });
+    cy += title.h + gap;
+  }
+  if (t.subtitle) {
+    const sub = textBlock(ctx, t.subtitle, {
+      role: "subtitle", x, y: cy, size: subSize, maxWidth: w, align,
+      color: soft, maxLines: subLines, lineH: 1.36,
+      minSize: Math.round(subSize * 0.75), family: SANS, weight: 400
+    });
+    cy += sub.h + gap;
+  }
+  if (price && t.price) {
+    const py = Math.min(cy, maxBottom - ctaH - 14);
+    const chip = pill(ctx, t.price, {
+      role: "price", x, y: py, align, bg: p.accent, fg: p.onAccent,
+      h: 58, size: 24, pad: 22, maxWidth: w, family: SERIF
+    });
+    cy = py + chip.h + 12;
+  }
+  if (cta && t.cta) {
+    pill(ctx, t.cta, {
+      role: "cta", x, y: Math.min(cy, maxBottom), align, bg: ctaBg, fg: ctaFg,
+      h: ctaH, size: 26, maxWidth: Math.min(w, 700), pad: 30
+    });
+  }
+  return cy;
+}
+
+// Contato em duas linhas, para colunas estreitas.
+function contactText(ctx, S, o = {}) {
+  const { x = SAFE.left, y = 1520, w = 340, color = "#000", size = 20 } = o;
+  const handle = S.contact?.handle ? "@" + String(S.contact.handle).replace(/^@/, "") : "";
+  const wa = S.contact?.whatsapp ? "WhatsApp " + S.contact.whatsapp : "";
+  const lines = [handle, wa].filter(Boolean);
+  if (!lines.length) return;
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  if ("letterSpacing" in ctx) ctx.letterSpacing = "1px";
+  let ly = y;
+  lines.forEach(line => {
+    let s = size;
+    ctx.font = `500 ${s}px ${SANS}`;
+    while (ctx.measureText(line).width > w && s > 13) {
+      s -= 1;
+      ctx.font = `500 ${s}px ${SANS}`;
+    }
+    ctx.fillText(line, x, ly);
+    ly += 28;
+  });
+  ctx.restore();
+}
+
+/* ---------------- novos templates ---------------- */
+
+function layoutFaixaTopo(ctx, S) {
+  const p = S.pal;
+  drawPhoto(ctx, S.img, 0, 0, W, H, { focus: S.focus });
+  const g = ctx.createLinearGradient(0, H - 520, 0, H);
+  g.addColorStop(0, "rgba(12,22,17,0)");
+  g.addColorStop(1, "rgba(10,18,14,.76)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, H - 520, W, 520);
+
+  ctx.fillStyle = p.sheet;
+  ctx.fillRect(0, 0, W, 726);
+  ctx.fillStyle = p.accent;
+  ctx.fillRect(0, 716, W, 10);
+
+  brandMark(ctx, S, { x: SAFE.left, y: 252, size: 44, sub: false });
+  textStack(ctx, S, {
+    x: W / 2, y: 322, w: 880, align: "center", ink: p.onSheet, soft: p.softOnSheet,
+    kickerColor: p.accentOnSheet, titleSize: 70, cta: false, maxBottom: 700
+  });
+  pill(ctx, S.texts.cta, {
+    role: "cta", x: W / 2, y: 1470, align: "center", bg: LIGHT, fg: "#1E3A2F",
+    h: 72, size: 25, maxWidth: 700
+  });
+  footer(ctx, S, { y: 1590, align: "center", color: "rgba(255,253,248,.78)" });
+  decorate(ctx, S, "faixa-topo");
+}
+
+function layoutBlocoDuplo(ctx, S) {
+  const p = S.pal;
+  bgBase(ctx, p);
+  patternDots(ctx, p, S.seed, { alpha: 0.1, gap: 70, r: 1.4 });
+  drawPhoto(ctx, S.img, 0, 0, W, 1120, { focus: S.focus });
+  const g = ctx.createLinearGradient(0, 900, 0, 1120);
+  g.addColorStop(0, "rgba(0,0,0,0)");
+  g.addColorStop(1, "rgba(10,18,14,.34)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 900, W, 220);
+
+  ctx.fillStyle = p.sheet;
+  ctx.fillRect(0, 1120, W, H - 1120);
+  ctx.fillStyle = p.accent;
+  ctx.fillRect(0, 1112, W, 8);
+
+  brandMark(ctx, S, { x: SAFE.left, y: 262, size: 56, color: LIGHT, sub: false });
+  priceChip(ctx, S, { x: SAFE.right, y: 266, align: "right", maxWidth: 360, h: 66 });
+  textStack(ctx, S, {
+    x: SAFE.left, y: 1186, w: 900, ink: p.onSheet, soft: p.softOnSheet,
+    kickerColor: p.accentOnSheet, titleSize: 78, price: false, maxBottom: 1556
+  });
+  footer(ctx, S, { y: 1594 });
+  decorate(ctx, S, "bloco-duplo");
+}
+
+function layoutTriptico(ctx, S) {
+  const p = S.pal;
+  bgBase(ctx, p);
+  patternDots(ctx, p, S.seed, { alpha: 0.09, gap: 72, r: 1.3 });
+  ctx.save();
+  ctx.strokeStyle = p.gold;
+  ctx.globalAlpha = 0.35;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(40, 40, W - 80, H - 80);
+  ctx.restore();
+
+  brandMark(ctx, S, { x: SAFE.left, y: 196, size: 40, sub: false });
+  kicker(ctx, S.texts.kicker, {
+    role: "kicker", x: W / 2, y: 300, align: "center", color: p.accent
+  });
+  textBlock(ctx, S.texts.title, {
+    role: "title", x: W / 2, y: 336, size: 70, maxWidth: 880, align: "center",
+    color: p.ink, maxLines: 2, lineH: 1.04, minSize: 44
+  });
+
+  drawPhoto(ctx, S.img, 0, 540, W, 760, { focus: S.focus });
+  ctx.save();
+  ctx.strokeStyle = p.gold;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(22, 562, W - 44, 716);
+  ctx.restore();
+
+  textStack(ctx, S, {
+    x: W / 2, y: 1340, w: 820, align: "center", title: false, kicker: false,
+    ink: p.ink, soft: p.soft, titleSize: 60, maxBottom: 1518
+  });
+  footer(ctx, S, { y: 1594, align: "center" });
+  decorate(ctx, S, "triptico");
+}
+
+function layoutBarraLateral(ctx, S) {
+  const p = S.pal;
+  bgBase(ctx, p);
+  patternDots(ctx, p, S.seed, { alpha: 0.1, gap: 66, r: 1.4 });
+  ctx.fillStyle = p.accent;
+  ctx.fillRect(0, 0, 104, H);
+  ctx.save();
+  ctx.fillStyle = "rgba(255,253,248,.55)";
+  ctx.fillRect(50, 250, 2, 640);
+  ctx.restore();
+
+  drawPhoto(ctx, S.img, 148, 300, 840, 880, { focus: S.focus, shadow: true });
+  ctx.save();
+  ctx.strokeStyle = p.gold;
+  ctx.globalAlpha = 0.65;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(160, 312, 816, 856);
+  ctx.restore();
+
+  brandMark(ctx, S, { x: SAFE.left, y: 180, size: 42, sub: false });
+  textStack(ctx, S, {
+    x: 148, y: 1236, w: 840, titleSize: 72, maxBottom: 1550
+  });
+  footer(ctx, S, { y: 1596 });
+  decorate(ctx, S, "barra-lateral");
+}
+
+function layoutJanela(ctx, S) {
+  const p = S.pal;
+  bgBase(ctx, p);
+  patternDots(ctx, p, S.seed, { alpha: 0.12, gap: 64, r: 1.4 });
+  ctx.save();
+  ctx.strokeStyle = p.gold;
+  ctx.globalAlpha = 0.28;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(48, 48, W - 96, H - 96);
+  ctx.restore();
+
+  brandMark(ctx, S, { x: SAFE.left, y: 230, size: 44, sub: false });
+  ctx.save();
+  ctx.shadowColor = "rgba(30,22,14,.22)";
+  ctx.shadowBlur = 40;
+  ctx.shadowOffsetY = 18;
+  ctx.fillStyle = p.sheet;
+  roundRect(ctx, 118, 296, 844, 852, 6);
+  ctx.fill();
+  ctx.restore();
+  drawPhoto(ctx, S.img, 150, 328, 780, 788, { focus: S.focus, radius: 3 });
+  ctx.save();
+  ctx.strokeStyle = p.gold;
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(136, 314, 808, 816);
+  ctx.globalAlpha = 0.55;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(144, 322, 792, 800);
+  ctx.restore();
+
+  textStack(ctx, S, {
+    x: W / 2, y: 1196, w: 800, align: "center", titleSize: 74, maxBottom: 1554
+  });
+  footer(ctx, S, { y: 1596, align: "center" });
+  decorate(ctx, S, "janela");
+}
+
+function layoutPlaca(ctx, S) {
+  const p = S.pal;
+  drawPhoto(ctx, S.img, 0, 0, W, H, { focus: S.focus });
+  const top = ctx.createLinearGradient(0, 0, 0, 560);
+  top.addColorStop(0, "rgba(12,22,17,.5)");
+  top.addColorStop(1, "rgba(12,22,17,0)");
+  ctx.fillStyle = top;
+  ctx.fillRect(0, 0, W, 560);
+
+  ctx.save();
+  ctx.shadowColor = "rgba(20,14,8,.4)";
+  ctx.shadowBlur = 54;
+  ctx.shadowOffsetY = 24;
+  ctx.fillStyle = p.sheet;
+  roundRect(ctx, 90, 946, 900, 620, 20);
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.strokeStyle = p.gold;
+  ctx.globalAlpha = 0.5;
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, 108, 964, 864, 584, 14);
+  ctx.stroke();
+  ctx.restore();
+
+  brandMark(ctx, S, { x: SAFE.left, y: 262, size: 54, color: LIGHT, sub: false });
+  textStack(ctx, S, {
+    x: W / 2, y: 1004, w: 760, align: "center", ink: p.onSheet, soft: p.softOnSheet,
+    kickerColor: p.accentOnSheet, titleSize: 70, maxBottom: 1520
+  });
+  footer(ctx, S, { y: 1590, align: "center", color: "rgba(255,253,248,.76)" });
+  decorate(ctx, S, "placa");
+}
+
+function layoutPostal(ctx, S) {
+  const p = S.pal;
+  bgBase(ctx, p);
+  patternDots(ctx, p, S.seed, { alpha: 0.1, gap: 70, r: 1.3 });
+  ctx.save();
+  ctx.shadowColor = "rgba(30,22,14,.24)";
+  ctx.shadowBlur = 34;
+  ctx.shadowOffsetY = 14;
+  ctx.fillStyle = p.sheet;
+  ctx.fillRect(58, 168, 964, 956);
+  ctx.restore();
+  drawPhoto(ctx, S.img, 90, 200, 900, 892, { focus: S.focus });
+  ctx.save();
+  ctx.strokeStyle = p.gold;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(76, 186, 928, 920);
+  ctx.restore();
+
+  ctx.save();
+  ctx.setLineDash([7, 9]);
+  ctx.strokeStyle = p.softOnSheet;
+  ctx.globalAlpha = 0.5;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(84, 1152);
+  ctx.lineTo(W - 84, 1152);
+  ctx.stroke();
+  ctx.restore();
+
+  brandMark(ctx, S, { x: SAFE.left, y: 104, size: 38, sub: false });
+  textStack(ctx, S, {
+    x: W / 2, y: 1194, w: 800, align: "center", ink: p.onSheet, soft: p.softOnSheet,
+    kickerColor: p.accentOnSheet, titleSize: 70, maxBottom: 1552
+  });
+  footer(ctx, S, { y: 1596, align: "center" });
+  decorate(ctx, S, "postal");
+}
+
+function layoutBalao(ctx, S) {
+  const p = S.pal;
+  drawPhoto(ctx, S.img, 0, 0, W, H, { focus: S.focus });
+  ctx.save();
+  ctx.fillStyle = "rgba(10,18,14,.18)";
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+
+  ctx.save();
+  ctx.shadowColor = "rgba(20,14,8,.36)";
+  ctx.shadowBlur = 46;
+  ctx.shadowOffsetY = 20;
+  ctx.fillStyle = p.sheet;
+  roundRect(ctx, 110, 612, 860, 764, 44);
+  ctx.fill();
+  ctx.shadowColor = "rgba(0,0,0,0)";
+  ctx.beginPath();
+  ctx.moveTo(500, 1370);
+  ctx.lineTo(600, 1370);
+  ctx.lineTo(548, 1452);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  brandMark(ctx, S, { x: SAFE.left, y: 262, size: 52, color: LIGHT, sub: false });
+  priceChip(ctx, S, { x: SAFE.right, y: 268, align: "right", maxWidth: 340, h: 62 });
+  textStack(ctx, S, {
+    x: W / 2, y: 676, w: 740, align: "center", ink: p.onSheet, soft: p.softOnSheet,
+    kickerColor: p.accentOnSheet, titleSize: 74, price: false, maxBottom: 1336
+  });
+  footer(ctx, S, { y: 1590, align: "center", color: "rgba(255,253,248,.78)" });
+  decorate(ctx, S, "balao");
+}
+
+function layoutColunas(ctx, S) {
+  const p = S.pal;
+  bgBase(ctx, p);
+  drawPhoto(ctx, S.img, 0, 0, 660, H, { focus: S.focus });
+  ctx.fillStyle = p.bg2;
+  ctx.fillRect(660, 0, W - 660, H);
+  ctx.fillStyle = p.sheet;
+  ctx.fillRect(684, 0, W - 684, H);
+  ctx.fillStyle = p.accent;
+  ctx.fillRect(684, 0, 8, H);
+
+  const g = ctx.createLinearGradient(560, 0, 680, 0);
+  g.addColorStop(0, "rgba(0,0,0,.18)");
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(560, 0, 120, H);
+
+  brandMark(ctx, S, { x: 70, y: 250, size: 48, color: LIGHT, sub: false });
+  priceChip(ctx, S, { x: 70, y: 1436, maxWidth: 500, h: 64 });
+
+  kicker(ctx, S.texts.kicker, {
+    role: "kicker", x: 734, y: 306, color: p.accentOnSheet, size: 19, ls: 4
+  });
+  const title = textBlock(ctx, S.texts.title, {
+    role: "title", x: 734, y: 344, size: 62, maxWidth: 294, color: p.onSheet,
+    maxLines: 5, lineH: 1.06, minSize: 36
+  });
+  let y = 344 + title.h + 26;
+  ctx.save();
+  ctx.fillStyle = p.gold;
+  ctx.fillRect(734, y, 40, 3);
+  ctx.restore();
+  y += 30;
+  if (S.texts.subtitle) {
+    const sub = textBlock(ctx, S.texts.subtitle, {
+      role: "subtitle", x: 734, y, size: 25, maxWidth: 290, color: p.softOnSheet,
+      maxLines: 6, lineH: 1.4, minSize: 18, family: SANS, weight: 400
+    });
+    y += sub.h + 22;
+  }
+  pill(ctx, S.texts.cta, {
+    role: "cta", x: 734, y: Math.min(y, 1380), bg: p.onSheet, fg: p.sheet,
+    h: 70, size: 21, pad: 22, maxWidth: 300
+  });
+  contactText(ctx, S, { x: 734, y: 1530, w: 290, color: p.softOnSheet, size: 18 });
+  decorate(ctx, S, "colunas");
+}
+
+function layoutPanorama(ctx, S) {
+  const p = S.pal;
+  bgBase(ctx, p);
+  patternDots(ctx, p, S.seed, { alpha: 0.1, gap: 70, r: 1.3 });
+  drawPhoto(ctx, S.img, 0, 240, W, 762, { focus: S.focus });
+  ctx.save();
+  ctx.strokeStyle = p.gold;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(24, 264, W - 48, 714);
+  ctx.restore();
+
+  brandMark(ctx, S, { x: SAFE.left, y: 300, size: 44, color: LIGHT, sub: false });
+  priceChip(ctx, S, { x: SAFE.right, y: 304, align: "right", maxWidth: 340, h: 62 });
+  textStack(ctx, S, {
+    x: W / 2, y: 1066, w: 860, align: "center", titleSize: 76, price: false, maxBottom: 1552
+  });
+  footer(ctx, S, { y: 1596, align: "center" });
+  decorate(ctx, S, "panorama");
+}
+
+function layoutCapsula(ctx, S) {
+  const p = S.pal;
+  bgBase(ctx, p);
+  glow(ctx, W / 2, 800, 620, p.accent, p.dark ? 0.22 : 0.09);
+  patternDots(ctx, p, S.seed, { alpha: 0.09, gap: 74, r: 1.3 });
+
+  brandMark(ctx, S, { x: SAFE.left, y: 200, size: 42, sub: false });
+  kicker(ctx, S.texts.kicker, {
+    role: "kicker", x: W / 2, y: 292, align: "center", color: p.accent
+  });
+  textBlock(ctx, S.texts.title, {
+    role: "title", x: W / 2, y: 330, size: 66, maxWidth: 860, align: "center",
+    color: p.ink, maxLines: 2, lineH: 1.04, minSize: 42
+  });
+
+  ctx.save();
+  ctx.strokeStyle = p.gold;
+  ctx.globalAlpha = 0.55;
+  ctx.lineWidth = 3;
+  roundRect(ctx, 184, 466, 712, 712, 356);
+  ctx.stroke();
+  ctx.restore();
+  drawPhoto(ctx, S.img, 200, 482, 680, 680, { shape: "circle" });
+
+  textStack(ctx, S, {
+    x: W / 2, y: 1214, w: 780, align: "center", title: false, kicker: false,
+    subSize: 30, titleSize: 60, maxBottom: 1556
+  });
+  footer(ctx, S, { y: 1596, align: "center" });
+  decorate(ctx, S, "capsula");
+}
+
+function layoutGrade(ctx, S) {
+  const p = S.pal;
+  bgBase(ctx, p);
+  drawPhoto(ctx, S.img, 0, 0, W, H, { focus: S.focus });
+  ctx.save();
+  ctx.strokeStyle = "rgba(255,253,248,.34)";
+  ctx.lineWidth = 1.5;
+  for (let i = 1; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo((W / 3) * i, 0);
+    ctx.lineTo((W / 3) * i, H);
+    ctx.stroke();
+  }
+  for (let i = 1; i < 4; i++) {
+    ctx.beginPath();
+    ctx.moveTo(0, (H / 4) * i);
+    ctx.lineTo(W, (H / 4) * i);
+    ctx.stroke();
+  }
+  ctx.restore();
+  const g = ctx.createLinearGradient(0, 1180, 0, H);
+  g.addColorStop(0, "rgba(10,18,14,0)");
+  g.addColorStop(1, "rgba(10,18,14,.86)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 1180, W, H - 1180);
+
+  brandMark(ctx, S, { x: SAFE.left, y: 262, size: 52, color: LIGHT, sub: false });
+  priceChip(ctx, S, { x: SAFE.right, y: 268, align: "right", maxWidth: 340, h: 62 });
+  textStack(ctx, S, {
+    x: SAFE.left, y: 1300, w: 800, ink: LIGHT, soft: "rgba(255,253,248,.82)",
+    kickerColor: "rgba(255,253,248,.7)", titleSize: 68, price: false, maxBottom: 1560,
+    ctaBg: LIGHT, ctaFg: "#1E3A2F"
+  });
+  decorate(ctx, S, "grade");
+}
+
+function layoutFaixas(ctx, S) {
+  const p = S.pal;
+  bgBase(ctx, p);
+  patternDots(ctx, p, S.seed, { alpha: 0.09, gap: 70, r: 1.3 });
+  ctx.fillStyle = p.sheet;
+  ctx.fillRect(0, 0, W, 316);
+  ctx.fillStyle = p.accent;
+  ctx.fillRect(0, 306, W, 10);
+  drawPhoto(ctx, S.img, 0, 316, W, 776, { focus: S.focus });
+  ctx.fillStyle = p.sheet;
+  ctx.fillRect(0, 1092, W, H - 1092);
+  ctx.fillStyle = p.gold;
+  ctx.fillRect(0, 1092, W, 3);
+
+  brandMark(ctx, S, { x: SAFE.left, y: 214, size: 42, sub: false });
+  kicker(ctx, S.texts.kicker, {
+    role: "kicker", x: W / 2, y: 136, align: "center", color: p.accentOnSheet, size: 20, ls: 5
+  });
+  textBlock(ctx, S.texts.title, {
+    role: "title", x: W / 2, y: 172, size: 62, maxWidth: 860, align: "center",
+    color: p.onSheet, maxLines: 2, lineH: 1.02, minSize: 40
+  });
+  textStack(ctx, S, {
+    x: W / 2, y: 1160, w: 820, align: "center", title: false, kicker: false,
+    ink: p.onSheet, soft: p.softOnSheet, maxBottom: 1556
+  });
+  footer(ctx, S, { y: 1594, align: "center" });
+  decorate(ctx, S, "faixas");
+}
+
+function layoutArcoCheio(ctx, S) {
+  const p = S.pal;
+  bgBase(ctx, p);
+  patternDots(ctx, p, S.seed, { alpha: 0.1, gap: 72, r: 1.3 });
+  glow(ctx, W / 2, 800, 620, p.accent, p.dark ? 0.2 : 0.08);
+
+  brandMark(ctx, S, { x: SAFE.left, y: 200, size: 42, sub: false });
+  kicker(ctx, S.texts.kicker, {
+    role: "kicker", x: W / 2, y: 296, align: "center", color: p.accent
+  });
+  textBlock(ctx, S.texts.title, {
+    role: "title", x: W / 2, y: 332, size: 68, maxWidth: 860, align: "center",
+    color: p.ink, maxLines: 2, lineH: 1.04, minSize: 42
+  });
+
+  drawPhoto(ctx, S.img, 150, 486, 780, 780, { shape: "arch", radius: 390, focus: S.focus });
+  ctx.save();
+  pathFor(ctx, "arch", 150, 486, 780, 780, 390);
+  ctx.strokeStyle = p.gold;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.restore();
+
+  textStack(ctx, S, {
+    x: W / 2, y: 1300, w: 800, align: "center", title: false, kicker: false,
+    maxBottom: 1556
+  });
+  footer(ctx, S, { y: 1596, align: "center" });
+  decorate(ctx, S, "arco-cheio");
+}
+
+function layoutEtiqueta(ctx, S) {
+  const p = S.pal;
+  drawPhoto(ctx, S.img, 0, 0, W, H, { focus: S.focus });
+  ctx.save();
+  ctx.fillStyle = "rgba(10,18,14,.3)";
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+
+  ctx.save();
+  ctx.shadowColor = "rgba(20,14,8,.45)";
+  ctx.shadowBlur = 50;
+  ctx.shadowOffsetY = 22;
+  ctx.fillStyle = p.sheet;
+  roundRect(ctx, 120, 560, 840, 780, 22);
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.strokeStyle = p.gold;
+  ctx.globalAlpha = 0.55;
+  ctx.lineWidth = 2;
+  roundRect(ctx, 142, 582, 796, 736, 16);
+  ctx.stroke();
+  ctx.restore();
+
+  brandMark(ctx, S, { x: SAFE.left, y: 262, size: 52, color: LIGHT, sub: false });
+  textStack(ctx, S, {
+    x: W / 2, y: 620, w: 720, align: "center", ink: p.onSheet, soft: p.softOnSheet,
+    kickerColor: p.accentOnSheet, titleSize: 74, ctaH: 70, maxBottom: 1296
+  });
+  seal(ctx, S, { cx: 944, cy: 1298, r: 78 });
+  footer(ctx, S, { y: 1590, align: "center", color: "rgba(255,253,248,.8)" });
+  decorate(ctx, S, "etiqueta");
+}
+
+function layoutManchete(ctx, S) {
+  const p = S.pal;
+  drawPhoto(ctx, S.img, 0, 0, W, 1010, { focus: S.focus });
+  const g = ctx.createLinearGradient(0, 640, 0, 1010);
+  g.addColorStop(0, "rgba(0,0,0,0)");
+  g.addColorStop(1, "rgba(10,18,14,.34)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 640, W, 370);
+
+  ctx.save();
+  ctx.shadowColor = "rgba(20,14,8,.34)";
+  ctx.shadowBlur = 46;
+  ctx.shadowOffsetY = 20;
+  ctx.fillStyle = p.sheet;
+  roundRect(ctx, 60, 862, 960, 626, 14);
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.fillStyle = p.accent;
+  ctx.fillRect(60, 862, 960, 12);
+  ctx.restore();
+
+  brandMark(ctx, S, { x: SAFE.left, y: 262, size: 52, color: LIGHT, sub: false });
+  priceChip(ctx, S, { x: SAFE.right, y: 268, align: "right", maxWidth: 340, h: 62 });
+  kicker(ctx, S.texts.kicker, {
+    role: "kicker", x: 112, y: 918, color: p.accentOnSheet, size: 20, ls: 5
+  });
+  const title = textBlock(ctx, S.texts.title, {
+    role: "title", x: 112, y: 954, size: 78, maxWidth: 856, color: p.onSheet,
+    maxLines: 3, lineH: 1.02, minSize: 46
+  });
+  let y = 954 + title.h + 14;
+  if (S.texts.subtitle) {
+    const sub = textBlock(ctx, S.texts.subtitle, {
+      role: "subtitle", x: 112, y, size: 26, maxWidth: 820, color: p.softOnSheet,
+      maxLines: 2, lineH: 1.34, minSize: 19, family: SANS, weight: 400
+    });
+    y += sub.h + 14;
+  }
+  pill(ctx, S.texts.cta, {
+    role: "cta", x: 112, y: Math.min(y, 1424), bg: p.accent, fg: p.onAccent,
+    h: 64, size: 23, maxWidth: 700
+  });
+  footer(ctx, S, { y: 1596, align: "center", color: "rgba(255,253,248,.78)" });
+  decorate(ctx, S, "manchete");
+}
+
+function layoutCanto(ctx, S) {
+  const p = S.pal;
+  drawPhoto(ctx, S.img, 0, 0, W, H, { focus: S.focus });
+  const g = ctx.createLinearGradient(0, 0, 0, 520);
+  g.addColorStop(0, "rgba(12,22,17,.46)");
+  g.addColorStop(1, "rgba(12,22,17,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, 520);
+
+  ctx.save();
+  ctx.shadowColor = "rgba(20,14,8,.4)";
+  ctx.shadowBlur = 44;
+  ctx.shadowOffsetY = 18;
+  ctx.fillStyle = p.sheet;
+  roundRect(ctx, 392, 1042, 628, 526, 16);
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.fillStyle = p.accent;
+  ctx.fillRect(392, 1042, 8, 526);
+  ctx.restore();
+
+  brandMark(ctx, S, { x: SAFE.left, y: 262, size: 52, color: LIGHT, sub: false });
+  priceChip(ctx, S, { x: SAFE.right, y: 268, align: "right", maxWidth: 340, h: 62 });
+  textStack(ctx, S, {
+    x: 436, y: 1092, w: 542, ink: p.onSheet, soft: p.softOnSheet,
+    kickerColor: p.accentOnSheet, titleSize: 60, titleLines: 3, subSize: 25,
+    subLines: 2, ctaH: 58, gap: 12, price: false, maxBottom: 1524
+  });
+  footer(ctx, S, { y: 1596, color: "rgba(255,253,248,.78)" });
+  decorate(ctx, S, "canto");
+}
+
+function layoutMolduraFina(ctx, S) {
+  const p = S.pal;
+  bgBase(ctx, p);
+  patternDots(ctx, p, S.seed, { alpha: 0.08, gap: 76, r: 1.2 });
+  ctx.save();
+  ctx.strokeStyle = p.gold;
+  ctx.globalAlpha = 0.45;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(44, 44, W - 88, H - 88);
+  ctx.globalAlpha = 0.22;
+  ctx.strokeRect(58, 58, W - 116, H - 116);
+  ctx.restore();
+
+  brandMark(ctx, S, { x: SAFE.left, y: 236, size: 42, sub: false });
+  drawPhoto(ctx, S.img, 200, 300, 680, 700, { focus: S.focus });
+  ctx.save();
+  ctx.strokeStyle = p.gold;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(188, 288, 704, 724);
+  ctx.restore();
+
+  textStack(ctx, S, {
+    x: W / 2, y: 1070, w: 760, align: "center", titleSize: 74, maxBottom: 1552
+  });
+  footer(ctx, S, { y: 1596, align: "center" });
+  decorate(ctx, S, "moldura-fina");
+}
+
+function layoutCortina(ctx, S) {
+  const p = S.pal;
+  bgBase(ctx, p);
+  patternDots(ctx, p, S.seed, { alpha: 0.09, gap: 70, r: 1.3 });
+  ctx.fillStyle = p.accent;
+  ctx.fillRect(0, 0, 86, H);
+  ctx.fillRect(W - 86, 0, 86, H);
+  ctx.save();
+  ctx.fillStyle = p.gold;
+  ctx.globalAlpha = 0.55;
+  ctx.fillRect(86, 0, 3, H);
+  ctx.fillRect(W - 89, 0, 3, H);
+  ctx.restore();
+
+  brandMark(ctx, S, { x: 136, y: 140, size: 40, sub: false });
+  drawPhoto(ctx, S.img, 160, 224, 760, 884, { focus: S.focus, shadow: true });
+  ctx.save();
+  ctx.strokeStyle = p.gold;
+  ctx.globalAlpha = 0.7;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(172, 236, 736, 860);
+  ctx.restore();
+
+  textStack(ctx, S, {
+    x: W / 2, y: 1178, w: 760, align: "center", titleSize: 70, maxBottom: 1556
+  });
+  footer(ctx, S, { y: 1596, align: "center" });
+  decorate(ctx, S, "cortina");
+}
+
+function layoutSelo(ctx, S) {
+  const p = S.pal;
+  bgBase(ctx, p);
+  glow(ctx, W / 2, 760, 600, p.accent, p.dark ? 0.24 : 0.09);
+  patternDots(ctx, p, S.seed, { alpha: 0.09, gap: 74, r: 1.3 });
+
+  brandMark(ctx, S, { x: SAFE.left, y: 226, size: 42, sub: false });
+  kicker(ctx, S.texts.kicker, {
+    role: "kicker", x: W / 2, y: 292, align: "center", color: p.accent
+  });
+  textBlock(ctx, S.texts.title, {
+    role: "title", x: W / 2, y: 328, size: 68, maxWidth: 860, align: "center",
+    color: p.ink, maxLines: 2, lineH: 1.04, minSize: 42
+  });
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(540, 800, 292, 0, Math.PI * 2);
+  ctx.strokeStyle = p.gold;
+  ctx.globalAlpha = 0.35;
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.restore();
+  drawPhoto(ctx, S.img, 264, 524, 552, 552, { shape: "circle" });
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(540, 800, 282, 0, Math.PI * 2);
+  ctx.strokeStyle = p.gold;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.restore();
+  seal(ctx, S, { cx: 802, cy: 1044, r: 76 });
+
+  textStack(ctx, S, {
+    x: W / 2, y: 1170, w: 800, align: "center", title: false, kicker: false,
+    maxBottom: 1556
+  });
+  footer(ctx, S, { y: 1596, align: "center" });
+  decorate(ctx, S, "selo");
+}
+
 const DRAW = {
   faixa: layoutFaixa,
   moldura: layoutMoldura,
@@ -1441,7 +2239,27 @@ const DRAW = {
   diagonal: layoutDiagonal,
   circulo: layoutCirculo,
   cartaz: layoutCartaz,
-  banner: layoutBanner
+  banner: layoutBanner,
+  "faixa-topo": layoutFaixaTopo,
+  "bloco-duplo": layoutBlocoDuplo,
+  triptico: layoutTriptico,
+  "barra-lateral": layoutBarraLateral,
+  janela: layoutJanela,
+  placa: layoutPlaca,
+  postal: layoutPostal,
+  balao: layoutBalao,
+  colunas: layoutColunas,
+  panorama: layoutPanorama,
+  capsula: layoutCapsula,
+  grade: layoutGrade,
+  faixas: layoutFaixas,
+  "arco-cheio": layoutArcoCheio,
+  etiqueta: layoutEtiqueta,
+  manchete: layoutManchete,
+  canto: layoutCanto,
+  "moldura-fina": layoutMolduraFina,
+  cortina: layoutCortina,
+  selo: layoutSelo
 };
 
 /* ---------------- render principal ---------------- */
@@ -1471,12 +2289,15 @@ export function renderStory(canvas, opts) {
   canvas.height = H;
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, W, H);
+  ACTIVE_BOXES = [];
   ctx.save();
   (DRAW[layout.id] || layoutFaixa)(ctx, S);
   ctx.restore();
   drawExtras(ctx, S);
+  const boxes = ACTIVE_BOXES;
+  ACTIVE_BOXES = null;
   ACTIVE_STYLE = null;
-  return { theme: theme.id, layout: layout.id, layoutLabel: layout.label };
+  return { theme: theme.id, layout: layout.id, layoutLabel: layout.label, boxes };
 }
 
 /* ---------------- catálogo: tabela de 9 bolos ---------------- */

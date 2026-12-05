@@ -430,6 +430,29 @@ Regras:
 - Português do Brasil, sem emojis.`;
 }
 
+function productPhotoPrompt(brief, categories) {
+  return `Você está vendo a foto de um produto da Mundo Doce Confeitaria (confeitaria artesanal brasileira).
+${brief ? `O dono também escreveu: "${brief}".` : ""}
+
+Categorias já usadas no painel: ${categories.length ? categories.join(", ") : "nenhuma ainda"}.
+
+Responda somente o JSON, sem markdown:
+{
+  "name": "nome comercial curto, com iniciais maiúsculas, até 60 caracteres",
+  "category": "categoria curta (reuse uma das existentes quando fizer sentido)",
+  "description": "1 ou 2 frases, até 220 caracteres, tom acolhedor e artesanal",
+  "price": 0,
+  "options": []
+}
+
+Regras:
+- Identifique o produto pelo que está visível na foto: formato, andares, cobertura, acabamento, decoração, tema e cores.
+- Descreva apenas o que a foto (ou o texto do dono) mostra. Na dúvida sobre o sabor, descreva a aparência (ex.: "massa clara", "cobertura de chantilly", "frutas frescas por cima") em vez de inventar recheios.
+- Não invente tamanho, peso, prazo, quantidade nem preço. Deixe "price" 0 e "options" [].
+- Se a foto não mostrar um produto de confeitaria, devolva "name" e "description" vazios.
+- Português do Brasil, sem emojis.`;
+}
+
 function normalizeProduct(raw, brief) {
   const src = raw && typeof raw === "object"
     ? (raw.product && typeof raw.product === "object" ? raw.product : raw)
@@ -454,9 +477,16 @@ function normalizeProduct(raw, brief) {
 
 async function handleProduct(res, body, apiKey, clock) {
   const brief = clean(body.brief, 300) || clean(body.product && body.product.name, 80);
-  if (!brief) {
+  const photo = dataUrlPart(body.image);
+  if (body.image && !photo) {
     return res.status(400).json({
-      error: "Descreva o produto para a IA. Ex.: “naked cake de morango para 30 pessoas”.",
+      error: "A foto enviada não pôde ser lida. Use JPG, PNG ou WebP.",
+      code: "invalid_image"
+    });
+  }
+  if (!brief && !photo) {
+    return res.status(400).json({
+      error: "Envie uma foto do produto ou descreva-o para a IA. Ex.: “naked cake de morango para 30 pessoas”.",
       code: "missing_brief"
     });
   }
@@ -465,8 +495,12 @@ async function handleProduct(res, body, apiKey, clock) {
   const categories = (Array.isArray(body.categories) ? body.categories : [])
     .map(c => clean(c, 40)).filter(Boolean).slice(0, 20);
 
+  const parts = [];
+  if (photo) parts.push(photo);
+  parts.push({ text: photo ? productPhotoPrompt(brief, categories) : productPrompt(brief, categories) });
+
   const payload = {
-    contents: [{ role: "user", parts: [{ text: productPrompt(brief, categories) }] }],
+    contents: [{ role: "user", parts }],
     systemInstruction: {
       parts: [{ text: "Você organiza o cardápio de uma confeitaria artesanal brasileira. Responde sempre em JSON válido, no esquema pedido." }]
     }
@@ -553,6 +587,7 @@ async function handleProduct(res, body, apiKey, clock) {
   }
 
   const product = normalizeProduct(parsed, brief);
+  if (photo && !product.name) warnings.push("Não identifiquei um produto nesta foto; escreva o nome e a descrição manualmente.");
   if (!product.description) warnings.push("A IA não sugeriu descrição; escreva uma manualmente.");
   return res.status(200).json({ product, model: usedModel, warnings });
 }

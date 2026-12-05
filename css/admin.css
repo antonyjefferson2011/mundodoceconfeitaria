@@ -336,3 +336,39 @@ label{display:flex;flex-direction:column;gap:6px;font-size:.82rem;font-weight:50
 .ai-fill .hint{font-size:.76rem;color:var(--muted);line-height:1.45}
 .ai-fill .hint.bad{color:var(--red);font-weight:500}
 @media(max-width:600px){.ai-fill-line .btn{width:100%}}
+
+/* ---------- cadastro em lote por fotos ---------- */
+.modal-card.wide{width:min(920px,100%)}
+.bk-drop{
+  display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:14px;padding:18px;
+  border:1.5px dashed #C9BCA4;border-radius:12px;background:linear-gradient(180deg,#FFFDF8,#FAF5EA);
+  cursor:pointer;transition:border-color .15s,background .15s;
+}
+.bk-drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.bk-drop b{font-size:.95rem}
+.bk-drop span{font-size:.8rem;color:var(--muted);line-height:1.5;max-width:64ch}
+.bk-drop .btn{margin-top:4px}
+.bk-list{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.bk-row{
+  display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:12px;
+  border:1px solid var(--line);border-radius:12px;background:var(--surface);
+}
+.bk-row.busy{opacity:.72}
+.bk-row.bad{border-color:#E7C4C8;background:var(--red-soft)}
+.bk-row.done{border-color:#BFD8CC;background:var(--accent-soft)}
+.bk-thumb{width:96px;height:96px;object-fit:cover;border-radius:10px;background:var(--surface-2)}
+.bk-fields{display:flex;flex-direction:column;gap:8px;min-width:0}
+.bk-line{display:flex;gap:8px;flex-wrap:wrap}
+.bk-line input{flex:1 1 160px}
+.bk-fields textarea{min-height:58px;font-size:.86rem}
+.bk-foot{align-items:flex-end}
+.bk-price{flex:0 1 200px;font-size:.74rem}
+.bk-price input{font-size:.9rem}
+.bk-state{flex:1 1 160px;font-size:.76rem;color:var(--muted);line-height:1.4}
+.bk-row.bad .bk-state{color:var(--red);font-weight:500}
+.bk-row.done .bk-state{color:var(--accent);font-weight:600}
+.bk-row .bk-foot .btn{flex:0 0 auto}
+@media(max-width:600px){
+  .bk-row{grid-template-columns:1fr}
+  .bk-thumb{width:100%;height:150px}
+}

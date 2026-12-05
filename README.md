@@ -91,6 +91,12 @@ npm run build:assets    # grava assets/manifest.json
     morango”, “caseirinho de coco”) e clique em **Preencher**: o Gemini sugere nome,
     categoria, descrição e tamanhos. O preço vem em branco (= “a combinar”) e você
     digita o valor se quiser. Se você citar um preço no texto, ele é usado.
+  - **Cadastro por fotos (em lote)** — em *Produtos → Cadastrar por fotos*, arraste
+    várias fotos de uma vez (até 60). O Gemini olha cada foto e preenche nome,
+    categoria e descrição; o preço fica em branco. Você confere, digita os preços e
+    clica em **Salvar produtos** — as fotos vão para o ImgBB e os produtos são criados
+    em sequência. A IA não inventa sabores, tamanhos nem preços: descreve o que a foto
+    mostra.
 - **Campanha de Natal** — marca quais produtos aparecem em "Destaques da vitrine".
   Sem nenhum marcado, o site mostra os três primeiros com foto.
 - **Mundo Doce Studio** — duas ferramentas no mesmo lugar, geradas no navegador:
@@ -138,7 +144,8 @@ O site continua estático; só as funções em `api/` rodam no servidor.
 3. Faça o deploy. `vercel.json` já define `maxDuration: 60` para `/api/gemini` e inclui
    `assets/**` em `/api/assets`.
 4. Abra o painel → **Produtos** → **+ Novo produto** → escreva o produto e clique em
-   **Preencher**. Sem a chave, o painel mostra “GEMINI_API_KEY não configurada” e o
+   **Preencher**, ou use **Cadastrar por fotos** e mande várias imagens de uma vez.
+   Sem a chave, o painel mostra “GEMINI_API_KEY não configurada” e o
    cadastro manual continua funcionando normalmente.
    O modelo padrão é `gemini-3.8-flash` (ou o que estiver em `GEMINI_MODEL`). O servidor
    consulta `/v1beta/models` com a sua chave e tenta automaticamente o substituto

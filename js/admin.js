@@ -470,6 +470,7 @@ function prod() {
     <div class="toolbar">
       <span class="muted">${P.length} produto(s) · ${P.filter(p => p.active !== false).length} ativo(s) · ${P.filter(p => p.christmas).length} em destaque de Natal</span>
       <span class="grow"></span>
+      <button class="btn alt" id="newBulk">Cadastrar por fotos</button>
       <button class="btn" id="new">+ Novo produto</button>
     </div>
     ${!P.length ? `<div class="panel"><h3>Catálogo vazio no Firestore</h3>
@@ -492,6 +493,7 @@ function prod() {
       </div>`).join("") || '<div class="empty-state">Nenhum produto cadastrado.</div>'}
     </div>`;
   $("#new").onclick = () => prodForm();
+  $("#newBulk").onclick = () => bulkForm();
   $("#seed")?.addEventListener("click", seed);
 }
 
@@ -515,7 +517,7 @@ async function act(fn, ok) {
 }
 
 function openModal(html) { $("#modalCard").innerHTML = html; $("#modal").hidden = false; }
-const closeModal = () => { $("#modal").hidden = true; $("#modalCard").innerHTML = ""; };
+const closeModal = () => { $("#modal").hidden = true; $("#modalCard").innerHTML = ""; $("#modalCard").classList.remove("wide"); };
 $("#modal").addEventListener("mousedown", e => {
   if (e.target.id === "modal" || e.target.closest("[data-close]")) closeModal();
 });
@@ -675,6 +677,266 @@ function prodForm(p) {
       btn.textContent = "Salvar produto";
     }
   };
+}
+
+// ---------- cadastro em lote por fotos ----------
+const BULK_MAX = 60;          // fotos por vez
+const BULK_PARALLEL = 2;      // chamadas simultâneas ao Gemini
+const BULK_AI_TIMEOUT = 60000;
+
+/** Lê o arquivo como imagem decodificável no navegador. */
+const readImage = file => new Promise((resolve, reject) => {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+  img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Formato de imagem não suportado (use JPG, PNG ou WebP).")); };
+  img.src = url;
+});
+
+/** Reduz a foto antes de mandar para a IA: menos tráfego, resposta mais rápida. */
+async function imageDataForAI(file) {
+  const img = await readImage(file);
+  const w0 = img.naturalWidth || img.width;
+  const h0 = img.naturalHeight || img.height;
+  const scale = Math.min(1, 1280 / Math.max(w0, h0));
+  const w = Math.max(1, Math.round(w0 * scale));
+  const h = Math.max(1, Math.round(h0 * scale));
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(img, 0, 0, w, h);
+  return c.toDataURL("image/jpeg", 0.82);
+}
+
+function bulkState(item) {
+  if (item.status === "analyzing") return "Analisando a foto…";
+  if (item.status === "saving") return "Salvando…";
+  if (item.status === "saved") return "Salvo ✔";
+  if (item.status === "error") return item.error || "Falhou.";
+  if (item.status === "pending") return "Na fila…";
+  if (!String(item.name).trim()) return "Não identifiquei — escreva o nome e a descrição";
+  return "Confira e ponha o preço";
+}
+
+function bulkForm() {
+  const cats = catNames();
+  const items = [];
+  let running = 0;
+  let saving = false;
+
+  openModal(`
+    <div class="modal-head"><div><h3>Cadastrar produtos por fotos</h3><p class="muted">A IA lê cada foto e preenche nome, categoria e descrição. Você confere e digita os preços.</p></div><button class="modal-close" data-close aria-label="Fechar">✕</button></div>
+    <div class="bk-drop" id="bkDrop">
+      <input type="file" id="bkFile" accept="image/*" multiple hidden>
+      <b>Mande as fotos dos produtos</b>
+      <span>Arraste várias aqui ou escolha na galeria (até ${BULK_MAX} de uma vez). A IA sugere o nome, a categoria e a descrição; o preço fica em branco para você preencher — sem preço, o produto fica “a combinar”.</span>
+      <button type="button" class="btn alt sm" id="bkPick">Selecionar fotos</button>
+    </div>
+    <p class="hint" id="bkProg">Nenhuma foto selecionada.</p>
+    <div class="bk-list" id="bkList"></div>
+    <datalist id="bkCats">${cats.map(c => `<option value="${esc(c)}">`).join("")}</datalist>
+    <p class="err" id="bkErr" hidden></p>
+    <div class="actions">
+      <button type="button" class="btn ghost" data-close>Fechar</button>
+      <button type="button" class="btn" id="bkSave" disabled>Salvar produtos</button>
+    </div>`);
+
+  $("#modalCard").classList.add("wide");
+  const list = $("#bkList");
+  const prog = $("#bkProg");
+  const saveBtn = $("#bkSave");
+  const errBox = $("#bkErr");
+  const drop = $("#bkDrop");
+  const fileInput = $("#bkFile");
+
+  const readyCount = () => items.filter(i => i.status === "ready").length;
+  const doneCount = () => items.filter(i => ["ready", "error"].includes(i.status)).length;
+
+  const updateProgress = () => {
+    if (!items.length) { prog.textContent = "Nenhuma foto selecionada."; saveBtn.disabled = true; return; }
+    prog.textContent = `${items.length} foto(s) · ${doneCount()} analisada(s) · ${readyCount()} pronta(s) para conferir`;
+    saveBtn.disabled = saving || readyCount() === 0 || running > 0;
+    saveBtn.textContent = saving ? "Salvando…" : `Salvar produtos${readyCount() ? ` (${readyCount()})` : ""}`;
+  };
+
+  const updateRow = item => {
+    const el = item.el;
+    if (!el || !el.isConnected) return;
+    el.classList.toggle("busy", item.status === "analyzing" || item.status === "saving");
+    el.classList.toggle("bad", item.status === "error");
+    el.classList.toggle("done", item.status === "saved");
+    const state = el.querySelector(".bk-state");
+    if (state) state.textContent = bulkState(item);
+    const retry = el.querySelector("[data-retry]");
+    if (retry) retry.disabled = item.status === "analyzing" || item.status === "saving" || item.status === "saved";
+    el.querySelectorAll("[data-f]").forEach(inp => {
+      inp.disabled = item.status === "analyzing" || item.status === "saving" || item.status === "saved";
+      if (document.activeElement !== inp) inp.value = item[inp.dataset.f] ?? "";
+    });
+  };
+
+  const analyze = async item => {
+    item.status = "analyzing";
+    item.error = "";
+    updateRow(item);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), BULK_AI_TIMEOUT);
+    try {
+      const image = await imageDataForAI(item.file);
+      const r = await fetch("/api/gemini", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ task: "product", image, categories: cats }),
+        signal: ctrl.signal
+      });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j?.product) throw new Error(j?.error || `A IA respondeu ${r.status}.`);
+      item.name = j.product.name || "";
+      item.category = j.product.category || "";
+      item.description = j.product.description || "";
+      item.price = "";
+      item.status = "ready";
+    } catch (e) {
+      item.status = "error";
+      item.error = e?.name === "AbortError"
+        ? "A IA demorou demais. Tente de novo."
+        : (e?.message || "Não foi possível falar com a IA.");
+    } finally {
+      clearTimeout(timer);
+      updateRow(item);
+      updateProgress();
+    }
+  };
+
+  const pump = () => {
+    while (running < BULK_PARALLEL) {
+      const next = items.find(i => i.status === "pending");
+      if (!next) break;
+      running++;
+      analyze(next).finally(() => { running--; pump(); });
+    }
+    updateProgress();
+  };
+
+  const addFiles = files => {
+    const imgs = [...files].filter(f => f.type.startsWith("image/"));
+    if (!imgs.length) { toast("Selecione imagens (JPG, PNG ou WebP).", true); return; }
+    const room = BULK_MAX - items.length;
+    if (room <= 0) { toast(`Máximo de ${BULK_MAX} fotos por vez. Salve as atuais e mande o restante.`, true); return; }
+    if (imgs.length > room) toast(`Só cabem mais ${room} foto(s) nesta leva; as outras ficaram de fora.`, true);
+    errBox.hidden = true;
+    imgs.slice(0, room).forEach(file => {
+      const item = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        file,
+        url: URL.createObjectURL(file),
+        status: "pending",
+        name: "", category: "", description: "", price: "", error: ""
+      };
+      items.push(item);
+      const el = document.createElement("div");
+      el.className = "bk-row";
+      el.dataset.id = item.id;
+      el.innerHTML = `
+        <img class="bk-thumb" alt="" src="${esc(item.url)}">
+        <div class="bk-fields">
+          <div class="bk-line">
+            <input data-f="name" maxlength="80" placeholder="Nome do produto">
+            <input data-f="category" maxlength="40" list="bkCats" placeholder="Categoria">
+          </div>
+          <textarea data-f="description" maxlength="300" rows="2" placeholder="Descrição"></textarea>
+          <div class="bk-line bk-foot">
+            <label class="bk-price">Preço (R$) — vazio = a combinar<input data-f="price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="a combinar"></label>
+            <span class="bk-state">Na fila…</span>
+            <button type="button" class="btn alt sm" data-retry>Analisar de novo</button>
+          </div>
+        </div>`;
+      el.querySelectorAll("[data-f]").forEach(inp => {
+        inp.oninput = () => { item[inp.dataset.f] = inp.value; };
+      });
+      el.querySelector("[data-retry]").onclick = () => {
+        if (saving || item.status === "analyzing") return;
+        item.status = "pending";
+        updateRow(item);
+        pump();
+      };
+      item.el = el;
+      list.appendChild(el);
+    });
+    drop.classList.add("has");
+    pump();
+  };
+
+  fileInput.onchange = e => { addFiles(e.target.files || []); fileInput.value = ""; };
+  $("#bkPick").onclick = () => fileInput.click();
+  drop.addEventListener("click", e => { if (!e.target.closest("button")) fileInput.click(); });
+  ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", e => addFiles(e.dataTransfer?.files || []));
+  $("#modalCard").querySelectorAll("[data-close]").forEach(b => b.onclick = closeModal);
+
+  saveBtn.onclick = async () => {
+    if (saving) return;
+    const ready = items.filter(i => i.status === "ready");
+    if (!ready.length) { toast("Espere a IA terminar de analisar as fotos.", true); return; }
+    const semNome = ready.filter(i => !i.name.trim());
+    if (semNome.length) {
+      toast("Dê um nome a todos os produtos antes de salvar.", true);
+      semNome[0].el?.querySelector('[data-f="name"]')?.focus();
+      return;
+    }
+    saving = true;
+    errBox.hidden = true;
+    updateProgress();
+    let ok = 0;
+    const falhas = [];
+    const novasCats = new Set();
+    for (const [n, item] of ready.entries()) {
+      saveBtn.textContent = `Salvando ${n + 1} de ${ready.length}…`;
+      item.status = "saving";
+      updateRow(item);
+      try {
+        const image = await uploadImg(item.file);
+        const category = item.category.trim();
+        await create("products", {
+          name: item.name.trim(),
+          price: Math.max(0, Number(String(item.price).replace(",", ".")) || 0),
+          category,
+          description: item.description.trim(),
+          options: [],
+          image,
+          active: true,
+          christmas: false,
+          order: P.length + ok
+        });
+        if (category && !C.some(c => c.name === category) && !novasCats.has(category)) {
+          await create("categories", { name: category, order: C.length + novasCats.size });
+          novasCats.add(category);
+        }
+        item.status = "saved";
+        ok++;
+      } catch (e) {
+        item.status = "error";
+        item.error = e?.message || "Falha ao salvar.";
+        falhas.push(item);
+      }
+      updateRow(item);
+    }
+    saving = false;
+    await reload();
+    updateProgress();
+    if (ok) toast(`${ok} produto(s) cadastrado(s)!`);
+    if (falhas.length) {
+      errBox.textContent = `${falhas.length} produto(s) não foram salvos. Corrija e clique em “Analisar de novo” ou salve um por um.`;
+      errBox.hidden = false;
+      toast(`${falhas.length} produto(s) falharam — veja a lista.`, true);
+    }
+    if (!falhas.length) { closeModal(); go("prod"); }
+  };
+
+  updateProgress();
 }
 
 // ---------- campanha de natal ----------

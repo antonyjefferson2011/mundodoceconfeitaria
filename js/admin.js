@@ -698,7 +698,7 @@ async function imageDataForAI(file) {
   const img = await readImage(file);
   const w0 = img.naturalWidth || img.width;
   const h0 = img.naturalHeight || img.height;
-  const scale = Math.min(1, 1280 / Math.max(w0, h0));
+  const scale = Math.min(1, 1024 / Math.max(w0, h0));
   const w = Math.max(1, Math.round(w0 * scale));
   const h = Math.max(1, Math.round(h0 * scale));
   const c = document.createElement("canvas");
@@ -707,7 +707,7 @@ async function imageDataForAI(file) {
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, w, h);
   ctx.drawImage(img, 0, 0, w, h);
-  return c.toDataURL("image/jpeg", 0.82);
+  return c.toDataURL("image/jpeg", 0.78);
 }
 
 function bulkState(item) {

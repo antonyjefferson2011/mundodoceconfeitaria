@@ -152,6 +152,12 @@ O site continua estático; só as funções em `api/` rodam no servidor.
    (ou o padrão `gemini-3.8-flash`). O servidor também consulta `/v1beta/models` com a
    sua chave e tenta automaticamente o substituto indicado pelo Google quando um modelo
    é aposentado, então a geração não para de funcionar a cada troca de geração.
+   Cada arte é pedida em uma requisição separada (uma chamada por arte), então nenhuma
+   chamada chega perto do limite de 60s da função — antes, 6 artes num só pedido
+   estouravam o tempo e a Vercel devolvia **504**. O servidor ainda reserva um
+   orçamento interno de ~45s: se o Gemini demorar, ele responde um 504 explicativo em
+   JSON ("gere menos artes por vez") em vez de deixar o gateway matar a função, e o
+   Studio tenta a mesma arte mais uma vez automaticamente.
 
 Localmente a geração pela IA exige as mesmas variáveis (por exemplo num `.env` ou
 `vercel dev`); não coloque a chave em arquivos versionados. Sem chave, os testes e o

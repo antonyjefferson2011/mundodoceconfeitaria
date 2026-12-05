@@ -1825,7 +1825,7 @@ export function mountStudio(root) {
     if (!el.massProgress) return;
     const total = Math.max(1, state.mass.total || 1);
     const done = Math.min(total, state.mass.done || 0);
-    el.massPCount.textContent = `${done} de ${total} produto(s)`;
+    el.massPCount.textContent = `${done} de ${total} arte(s)`;
     el.massPBar.style.width = `${Math.round((done / total) * 100)}%`;
     el.massPLeft.textContent = final
       ? `${state.mass.items.filter(i => i.status === "pronto").length} arte(s) pronta(s)`
@@ -1894,15 +1894,37 @@ export function mountStudio(root) {
     };
   }
 
+  // Uma requisição por arte (quantity: 1): cada chamada volta bem antes dos
+  // 60s da função na Vercel. 504/502/503 ganham uma nova tentativa, porque
+  // costumam ser instabilidade momentânea do gateway.
   async function postMass(body) {
-    const res = await fetch("../api/gemini", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body)
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || `Falha na geração (${res.status}).`);
-    return data;
+    let lastErr = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let res;
+      try {
+        res = await fetch("../api/gemini", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+      } catch (e) {
+        lastErr = new Error("A conexão caiu durante a geração. Tente novamente.");
+        if (attempt === 0) { await new Promise(r => setTimeout(r, 1200)); continue; }
+        break;
+      }
+      const text = await res.text().catch(() => "");
+      let data = {};
+      try { data = text ? JSON.parse(text) : {}; } catch (e) { data = {}; }
+      if (res.ok) return data;
+      const busy = res.status === 502 || res.status === 503 || res.status === 504;
+      const message = data.error || (res.status === 504
+        ? "O Gemini demorou demais para responder (504). Tente gerar menos artes por vez."
+        : `Falha na geração (${res.status}).`);
+      lastErr = new Error(message);
+      if (!busy || attempt > 0) break;
+      await new Promise(r => setTimeout(r, 1200));
+    }
+    throw lastErr || new Error("Falha na geração.");
   }
 
   async function runMass() {
@@ -1921,9 +1943,16 @@ export function mountStudio(root) {
       return;
     }
 
+    // Uma arte por requisição: o progresso e os erros ficam por arte, e
+    // nenhuma chamada chega perto do timeout de 60s da função.
+    const jobs = [];
+    for (const product of products) {
+      for (let v = 0; v < quantity; v++) jobs.push({ product, variant: v });
+    }
+
     state.mass.running = true;
     state.mass.warnings = [];
-    state.mass.total = products.length;
+    state.mass.total = jobs.length;
     state.mass.done = 0;
     el.massProgress.hidden = false;
     updateMassProgress(false);
@@ -1935,12 +1964,16 @@ export function mountStudio(root) {
       const assetsPayload = manifestForPrompt(state.assetManifest);
       const business = state.business || DEFAULT_BUSINESS;
 
-      for (const product of products) {
-        el.massNote.textContent = `Criando artes de ${product.name}…`;
+      const photos = new Map();
+      for (const job of jobs) {
+        const product = job.product;
+        el.massNote.textContent = `Criando arte ${state.mass.done + 1} de ${jobs.length} — ${product.name}…`;
         let img = product.img;
+        if (!img && photos.has(product.id)) img = photos.get(product.id);
         if (!img) {
           const src = productImageSrc(product);
           if (src) img = await loadImage(src).catch(() => null);
+          photos.set(product.id, img);
         }
         const photo = img ? imageToDataUrl(img, 640) : null;
         try {
@@ -1953,7 +1986,7 @@ export function mountStudio(root) {
             },
             photo,
             formats: state.mass.formats.length ? state.mass.formats : ["story"],
-            quantity,
+            quantity: 1,
             objective: state.mass.objective,
             theme: state.mass.theme,
             info: state.mass.info,
@@ -1969,16 +2002,16 @@ export function mountStudio(root) {
             seed: Math.floor(Math.random() * 90000) + 1000
           });
           (data.warnings || []).forEach(w => state.mass.warnings.push(w));
-          const arts = Array.isArray(data.arts) ? data.arts : [];
-          for (const rawPlan of arts) {
-            const plan = normalizeIncomingPlan(rawPlan, state.mass.formats[0] || "story");
-            const item = createMassItem(product, plan, img);
-            state.mass.items.unshift(item);
-            renderMassResults();
-            await renderItem(item);
-          }
+          const rawPlan = Array.isArray(data.arts) ? data.arts[0] : null;
+          if (!rawPlan) throw new Error("A IA não devolveu a arte.");
+          const plan = normalizeIncomingPlan(rawPlan, state.mass.formats[0] || "story");
+          const item = createMassItem(product, plan, img);
+          state.mass.items.unshift(item);
+          renderMassResults();
+          await renderItem(item);
         } catch (e) {
-          state.mass.warnings.push(`${product.name}: ${e.message}`);
+          const suffix = jobs.length > products.length ? ` (arte ${job.variant + 1})` : "";
+          state.mass.warnings.push(`${product.name}${suffix}: ${e.message}`);
         }
         state.mass.done++;
         updateMassProgress(false);

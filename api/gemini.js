@@ -81,11 +81,13 @@ async function listModels(apiKey) {
   } catch (e) { return []; }
 }
 
-/** A família 3+ removeu parâmetros de amostragem; 1.x/2.x ainda aceitam. */
-function generationConfigFor(model) {
+/** A família 3+ removeu parâmetros de amostragem; 1.x/2.x ainda aceitam.
+ *  Para uma única arte o teto de saída é menor: a resposta volta bem antes
+ *  do limite de 60s da função na Vercel (evita 504). */
+function generationConfigFor(model, quantity = 1) {
   const modern = /^gemini-([3-9]|\d{2,})/.test(model);
   const config = {
-    maxOutputTokens: modern ? 16384 : 4096,
+    maxOutputTokens: modern ? (quantity > 1 ? 16384 : 4096) : 4096,
     responseMimeType: "application/json",
     responseSchema: RESPONSE_SCHEMA
   };
@@ -354,14 +356,14 @@ function extractJson(text) {
   }
 }
 
-async function callGemini(model, apiKey, payload) {
+async function callGemini(model, apiKey, payload, timeoutMs = 20000, quantity = 1) {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 55000);
+  const timer = setTimeout(() => ctrl.abort(), Math.max(5000, timeoutMs));
   try {
     const res = await fetch(ENDPOINT(model), {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({ ...payload, generationConfig: generationConfigFor(model) }),
+      body: JSON.stringify({ ...payload, generationConfig: generationConfigFor(model, quantity) }),
       signal: ctrl.signal
     });
     const data = await res.json().catch(() => ({}));
@@ -379,7 +381,15 @@ async function callGemini(model, apiKey, payload) {
   }
 }
 
+// Orçamento interno menor que os 60s de maxDuration: sobra tempo para
+// tentar outro modelo e responder em vez de morrer com 504 do gateway.
+const TIME_BUDGET_MS = 45000;
+
+const startClock = () => ({ at: Date.now() });
+const timeLeft = clock => TIME_BUDGET_MS - (Date.now() - clock.at);
+
 export default async function handler(req, res) {
+  const clock = startClock();
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Content-Type", "application/json; charset=utf-8");
 
@@ -463,9 +473,11 @@ export default async function handler(req, res) {
 
   let result = null;
   let lastErr = null;
+  let timedOut = false;
   for (const model of order) {
+    if (timeLeft(clock) < 6000) { timedOut = true; break; }
     try {
-      result = await callGemini(model, apiKey, payload);
+      result = await callGemini(model, apiKey, payload, Math.min(20000, timeLeft(clock) - 2000), request.quantity);
       if (model !== primaryModel) {
         warnings.push(`O modelo ${primaryModel} não respondeu; usei ${model}. Se preferir outro, mude no campo “Modelo da IA”.`);
       }
@@ -495,6 +507,13 @@ export default async function handler(req, res) {
   }
 
   if (!result) {
+    if (timedOut) {
+      return res.status(504).json({
+        error: "O Gemini demorou demais para responder. Gere menos artes por vez ou tente de novo em alguns segundos.",
+        code: "gemini_timeout",
+        models: order
+      });
+    }
     const detail = lastErr?.message ? ` (${lastErr.message})` : "";
     return res.status(400).json({
       error: `Nenhum modelo do Gemini respondeu${detail}. Tentei: ${order.join(", ")}. Escolha outro no campo “Modelo da IA” ou apague o campo para usar o padrão.`,

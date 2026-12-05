@@ -57,10 +57,8 @@ function paint(p, c, g, b, ag) {
   categories = c.length ? c.map(x => x.name) : DEFAULT_CATEGORIES;
   categories = [...categories.filter(x => used.includes(x)), ...used.filter(x => !categories.includes(x))];
   applyBusiness();
-  renderFeatured();
   renderChips();
   renderGrid();
-  renderGallery(g);
   renderCart();
   setupDateInput();
 }
@@ -90,23 +88,12 @@ async function load() {
 
 function applyBusiness() {
   const wa = `https://wa.me/${biz.whatsapp}`;
-  $("#aboutText").textContent = biz.about;
-  $("#waLink").href = wa;
-  $("#waLabel").textContent = biz.whatsappLabel;
-  $("#igLink").href = biz.instagramUrl;
-  $("#igLabel").textContent = "@" + biz.instagram;
   $("#fIg").href = biz.instagramUrl;
   $("#fIg").textContent = "Instagram";
   $("#fWa").href = wa;
   $("#fWa").textContent = "WhatsApp";
   $("#yr").textContent = new Date().getFullYear();
 
-  const hero = products.find(p => p.image);
-  if (hero) {
-    const img = $("#heroImg");
-    img.src = imgSrc(hero.image);
-    img.alt = hero.name;
-  }
 }
 
 const optionsOf = p => Array.isArray(p.options) ? p.options.filter(o => o && o.label) : [];
@@ -114,73 +101,43 @@ const optionsOf = p => Array.isArray(p.options) ? p.options.filter(o => o && o.l
 /* ---------------- cards ---------------- */
 function cardHTML(p) {
   const q = qty[p.id] || 1;
-  const image = p.image ? imgSrc(p.image) : "";
   const opts = optionsOf(p);
   const sel = chosen[p.id] ?? (opts[0]?.label || "");
-  const price = opts.length && opts.find(o => o.label === sel)?.price > 0
-    ? opts.find(o => o.label === sel).price
-    : Number(p.price) || 0;
-
-  return `<article class="card" data-id="${esc(p.id)}" data-reveal>
-    <div class="card-media">
-      ${image ? `<img src="${esc(image)}" alt="${esc(p.name)}" loading="lazy" decoding="async">` : ""}
-      ${p.category ? `<span class="card-tag">${esc(p.category)}</span>` : ""}
-      ${p.christmas ? `<span class="card-tag card-tag--xmas">Natal</span>` : ""}
-    </div>
-    <div class="card-body">
+  const found = opts.find(o => o.label === sel);
+  const price = found && found.price > 0 ? found.price : (Number(p.price) || 0);
+  return `<div class="row" data-id="${esc(p.id)}">
+    <div class="row-info">
       <h3>${esc(p.name)}</h3>
-      <p class="card-desc">${esc(p.description || "")}</p>
-      ${opts.length ? `<label class="card-opt">
-        <span>Tamanho</span>
-        <select data-a="opt" aria-label="Tamanho de ${esc(p.name)}">
-          ${opts.map(o => `<option value="${esc(o.label)}"${o.label === sel ? " selected" : ""}>${esc(o.label)}${o.price > 0 ? " · " + money(o.price) : ""}</option>`).join("")}
-        </select>
-      </label>` : ""}
-      <p class="card-price${price > 0 ? "" : " ask"}">${priceTxt(price)}</p>
-      <div class="card-actions">
-        <div class="qty" role="group" aria-label="Quantidade de ${esc(p.name)}">
-          <button type="button" data-a="dec" aria-label="Diminuir quantidade">−</button>
-          <span aria-live="polite">${q}</span>
-          <button type="button" data-a="inc" aria-label="Aumentar quantidade">+</button>
-        </div>
-        <button type="button" class="btn-add" data-a="add">Adicionar</button>
-      </div>
+      ${opts.length ? `<select data-a="opt" aria-label="Tamanho de ${esc(p.name)}">${opts.map(o => `<option value="${esc(o.label)}"${o.label === sel ? " selected" : ""}>${esc(o.label)}${o.price > 0 ? " · " + money(o.price) : ""}</option>`).join("")}</select>` : ""}
     </div>
-  </article>`;
-}
-
-function renderFeatured() {
-  const marked = products.filter(p => p.christmas && p.image);
-  const picks = (marked.length ? marked : products.filter(p => p.image)).slice(0, 3);
-  const el = $("#featuredGrid");
-  if (!picks.length) { el.closest("section").hidden = true; return; }
-  el.innerHTML = picks.map(cardHTML).join("");
-  setupReveal(el);
+    <p class="row-price${price > 0 ? "" : " ask"}">${priceTxt(price)}</p>
+    <div class="qty" role="group" aria-label="Quantidade de ${esc(p.name)}">
+      <button type="button" data-a="dec" aria-label="Diminuir">−</button>
+      <span aria-live="polite">${q}</span>
+      <button type="button" data-a="inc" aria-label="Aumentar">+</button>
+    </div>
+    <button type="button" class="btn-add" data-a="add">Adicionar</button>
+  </div>`;
 }
 
 function renderChips() {
+  $("#chips").hidden = categories.length < 2;
   $("#chips").innerHTML = ["Todos", ...categories]
     .map(c => `<button type="button" class="chip${c === active ? " on" : ""}" data-c="${esc(c)}" aria-pressed="${c === active}">${esc(c)}</button>`)
     .join("");
 }
 
 function renderGrid() {
-  const list = products.filter(p => active === "Todos" || p.category === active);
   const grid = $("#grid");
-  grid.innerHTML = list.length
-    ? list.map(cardHTML).join("")
-    : `<p class="empty-note">Ainda não há produtos nesta categoria. Fale com a gente no WhatsApp para ver o que está saindo do forno.</p>`;
-  setupReveal(grid);
-}
-
-function renderGallery(items) {
-  $("#gal").innerHTML = items.map((x, i) => {
-    const src = imgSrc(x.url);
-    return `<button type="button" data-full="${esc(src)}" aria-label="Ampliar foto ${i + 1}">
-      <img src="${esc(src)}" alt="${esc(x.caption || "Foto da Mundo Doce Confeitaria")}" loading="lazy" decoding="async">
-      ${x.caption ? `<span class="gal-cap">${esc(x.caption)}</span>` : ""}
-    </button>`;
-  }).join("");
+  const cats = active === "Todos" ? categories : [active];
+  let html = "";
+  cats.forEach(c => {
+    const list = products.filter(p => (p.category || "Outros") === c);
+    if (list.length) html += `<section class="cat"><h2>${esc(c)}</h2>${list.map(cardHTML).join("")}</section>`;
+  });
+  const rest = active === "Todos" ? products.filter(p => !p.category) : [];
+  if (rest.length) html += `<section class="cat"><h2>Outros</h2>${rest.map(cardHTML).join("")}</section>`;
+  grid.innerHTML = html || `<p class="empty-note">Ainda não há produtos. Fale com a gente no WhatsApp.</p>`;
 }
 
 /* ---------------- pedido ---------------- */
@@ -360,8 +317,21 @@ const syncQty = id => {
   document.querySelectorAll(`[data-id="${CSS.escape(id)}"] .qty span`).forEach(s => { s.textContent = qty[id] || 1; });
 };
 
+document.addEventListener("change", e => {
+  const sel = e.target.closest('select[data-a="opt"]');
+  if (!sel) return;
+  const row = sel.closest("[data-id]"), p = products.find(x => x.id === row?.dataset.id);
+  if (!p) return;
+  chosen[p.id] = sel.value;
+  const o = optionsOf(p).find(x => x.label === sel.value);
+  const price = o && o.price > 0 ? o.price : (Number(p.price) || 0);
+  const el = row.querySelector(".row-price");
+  el.textContent = priceTxt(price);
+  el.classList.toggle("ask", !(price > 0));
+});
+
 document.addEventListener("click", e => {
-  const el = e.target.closest("[data-a],[data-c],[data-full],#openCart,#closeCart,#overlay,#cartBar,#finish,#clearCart,#goShop,#burger, nav#nav a, .lightbox");
+  const el = e.target.closest("[data-a],[data-c],#openCart,#closeCart,#overlay,#cartBar,#finish,#clearCart,#goShop");
   if (!el) return;
 
   if (el.dataset.c) { active = el.dataset.c; renderChips(); renderGrid(); return; }
@@ -430,12 +400,12 @@ document.addEventListener("click", e => {
     case "finish": finish(); break;
     case "burger":
       document.body.classList.toggle("menu");
-      $("#burger").setAttribute("aria-expanded", String(document.body.classList.contains("menu")));
+      $("#burger")?.setAttribute("aria-expanded", String(document.body.classList.contains("menu")));
       break;
     default:
       if (el.matches("nav#nav a")) {
         document.body.classList.remove("menu");
-        $("#burger").setAttribute("aria-expanded", "false");
+        $("#burger")?.setAttribute("aria-expanded", "false");
       }
       if (el.classList.contains("lightbox")) closeLightbox();
   }
@@ -481,7 +451,7 @@ document.addEventListener("keydown", e => {
     closeLightbox();
     openCart(false);
     document.body.classList.remove("menu");
-    $("#burger").setAttribute("aria-expanded", "false");
+    $("#burger")?.setAttribute("aria-expanded", "false");
   }
   if (e.key === "Tab" && $("#drawer").classList.contains("open")) {
     const f = $("#drawer").querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), textarea, select');

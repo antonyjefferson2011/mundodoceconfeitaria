@@ -1,0 +1,95 @@
+/* ==========================================================================
+   Mundo Doce — polimento v3: leve para celular + decoração só em CSS
+   Sem blur, sem animações infinitas, sem imagens de enfeite.
+   ========================================================================== */
+:root{
+  --pink:#E8527A;
+  --pink-soft:#FFE6EC;
+  --grad-main:linear-gradient(135deg,#C2304A 0%,#9B2230 60%,#7C1926 100%);
+  --grad-pink:linear-gradient(135deg,#F0709A,#E8527A 55%,#C2304A);
+}
+
+/* desempenho: remove o que pesa em aparelhos simples */
+.snowfall,.ornament{display:none!important}
+.top,.overlay,.hero-frame,.card,.ccard{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.top{background:rgba(255,253,248,.97);border-bottom:1px solid rgba(155,34,48,.10)}
+.hero-seal,.notice-star{animation:none!important}
+img{content-visibility:auto}
+section{content-visibility:auto;contain-intrinsic-size:auto 640px}
+.hero{content-visibility:visible}
+
+/* fundo suave (gradientes estáticos, sem custo de animação) */
+body{
+  background-image:
+    radial-gradient(760px 460px at 96% -6%,rgba(232,82,122,.14),transparent 62%),
+    radial-gradient(680px 420px at -6% 34%,rgba(32,69,58,.07),transparent 66%),
+    radial-gradient(640px 400px at 100% 82%,rgba(216,192,152,.20),transparent 65%);
+}
+
+/* barra de aviso com festão (bandeirinhas de confeito) */
+.notice{position:relative;background:var(--grad-main);color:#fff;padding-bottom:6px}
+.notice::after{
+  content:"";position:absolute;left:0;right:0;top:100%;height:12px;pointer-events:none;z-index:2;
+  background:radial-gradient(circle at 12px 0,#9B2230 11px,transparent 12px) 0 0/24px 12px repeat-x;
+}
+.notice a{color:#fff}
+
+/* confeitos espalhados no hero e na vitrine */
+.hero,.shop,.gifts{position:relative}
+.hero::before,.shop::before,.gifts::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.5;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cg opacity='.55'%3E%3Crect x='20' y='26' width='16' height='5' rx='2.5' fill='%23E8527A' transform='rotate(24 28 28)'/%3E%3Crect x='110' y='16' width='16' height='5' rx='2.5' fill='%23D8B173' transform='rotate(-30 118 18)'/%3E%3Crect x='176' y='62' width='16' height='5' rx='2.5' fill='%2331806B' transform='rotate(58 184 64)'/%3E%3Crect x='64' y='92' width='16' height='5' rx='2.5' fill='%23F4A3B8' transform='rotate(-12 72 94)'/%3E%3Crect x='140' y='130' width='16' height='5' rx='2.5' fill='%23C2304A' transform='rotate(40 148 132)'/%3E%3Crect x='18' y='160' width='16' height='5' rx='2.5' fill='%23D8B173' transform='rotate(-52 26 162)'/%3E%3Crect x='96' y='186' width='16' height='5' rx='2.5' fill='%2331806B' transform='rotate(18 104 188)'/%3E%3Ccircle cx='190' cy='188' r='3.5' fill='%23E8527A'/%3E%3Ccircle cx='52' cy='60' r='3' fill='%23D8B173'/%3E%3C/g%3E%3C/svg%3E") 0 0/220px 220px repeat;
+  -webkit-mask-image:linear-gradient(180deg,#000 0,transparent 78%);mask-image:linear-gradient(180deg,#000 0,transparent 78%);
+}
+.hero>.wrap,.shop>.wrap,.gifts>.wrap{position:relative;z-index:1}
+
+/* brilho rosa atrás da foto principal */
+.hero-media{position:relative}
+.hero-media::before{
+  content:"";position:absolute;inset:-6% -8% -4% -8%;z-index:0;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(232,82,122,.28),transparent 72%);
+}
+.hero-media>*{position:relative;z-index:1}
+.hero-frame{border-radius:28px;overflow:hidden;box-shadow:0 26px 44px -26px rgba(124,25,38,.55);transform:rotate(-1.2deg)}
+.hero-mini{border-radius:22px;border:6px solid #fff;box-shadow:0 14px 26px -14px rgba(43,35,32,.5)}
+
+/* títulos */
+.hero h1{font-size:clamp(2.4rem,6.2vw,4.4rem);line-height:1.03}
+.hero h1 em{background:linear-gradient(120deg,#C2304A,#E8527A);-webkit-background-clip:text;background-clip:text;color:transparent}
+.eyebrow{font-weight:600;letter-spacing:.2em}
+.sec-head h2::after{
+  content:"";display:block;width:84px;height:12px;margin:14px 0 0;
+  background:radial-gradient(circle,var(--pink) 3.5px,transparent 4.5px) 0 50%/21px 12px repeat-x;
+}
+.sec-head[style*="center"] h2::after,.steps .sec-head h2::after{margin-left:auto;margin-right:auto}
+
+/* botões */
+.btn{border-radius:999px;font-weight:600;transition:transform .15s ease}
+.btn:not(.btn-outline){background:var(--grad-main);color:#fff;box-shadow:0 10px 20px -12px rgba(155,34,48,.7)}
+.btn:active{transform:scale(.97)}
+.btn-outline{border:2px solid var(--red);color:var(--red);background:transparent}
+
+/* cartões */
+.card{border-radius:22px;background:#fff;border:1px solid rgba(155,34,48,.09);box-shadow:0 12px 24px -20px rgba(43,35,32,.55);overflow:hidden}
+.card-media{overflow:hidden}
+.card-tag{background:var(--grad-pink);color:#fff;border-radius:999px;font-weight:600}
+.step-n{background:var(--grad-main);color:#fff}
+.ccard{border-radius:20px}
+@media (hover:hover){
+  .card{transition:transform .2s ease}
+  .card:hover{transform:translateY(-4px)}
+}
+
+/* rodapé com festão invertido */
+footer,.footer{position:relative}
+footer::before,.footer::before{
+  content:"";position:absolute;left:0;right:0;top:-11px;height:12px;pointer-events:none;
+  background:radial-gradient(circle at 12px 12px,#FBF6EE 11px,transparent 12px) 0 0/24px 12px repeat-x;
+}
+
+@media (max-width:640px){
+  .hero-frame{transform:none}
+  .btn{width:100%;justify-content:center}
+  .hero::before,.shop::before,.gifts::before{opacity:.35}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

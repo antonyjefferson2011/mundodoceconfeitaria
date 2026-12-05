@@ -23,7 +23,7 @@
 <link rel="icon" href="assets/img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&family=Pinyon+Script&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=2026h">
 <script type="application/ld+json">
 {
@@ -42,25 +42,11 @@
   }
 }
 </script>
+<link rel="stylesheet" href="css/polish.css?v=3">
 </head>
 <body>
 
 <!-- neve decorativa (puro CSS) -->
-<div class="snowfall" aria-hidden="true">
-  <span style="--x:4%;--s:3px;--d:17s;--delay:-2s;--dx:26px"></span>
-  <span style="--x:11%;--s:5px;--d:23s;--delay:-9s;--dx:-18px"></span>
-  <span style="--x:19%;--s:3px;--d:15s;--delay:-4s;--dx:34px"></span>
-  <span style="--x:27%;--s:4px;--d:26s;--delay:-14s;--dx:-24px"></span>
-  <span style="--x:35%;--s:2px;--d:19s;--delay:-7s;--dx:14px"></span>
-  <span style="--x:43%;--s:5px;--d:29s;--delay:-18s;--dx:-30px"></span>
-  <span style="--x:51%;--s:3px;--d:21s;--delay:-11s;--dx:22px"></span>
-  <span style="--x:59%;--s:4px;--d:24s;--delay:-5s;--dx:-16px"></span>
-  <span style="--x:67%;--s:3px;--d:16s;--delay:-13s;--dx:28px"></span>
-  <span style="--x:74%;--s:5px;--d:27s;--delay:-20s;--dx:-26px"></span>
-  <span style="--x:82%;--s:2px;--d:20s;--delay:-8s;--dx:18px"></span>
-  <span style="--x:90%;--s:4px;--d:25s;--delay:-16s;--dx:-22px"></span>
-  <span style="--x:96%;--s:3px;--d:18s;--delay:-3s;--dx:12px"></span>
-</div>
 
 <!-- faixa de aviso -->
 <div class="notice" id="notice">
@@ -97,8 +83,6 @@
 <main>
   <!-- HERO -->
   <section class="hero" id="inicio">
-    <img class="ornament ornament-baubles" src="assets/ornaments/baubles.svg" alt="" aria-hidden="true">
-    <img class="ornament ornament-cane" src="assets/ornaments/candy-cane.svg" alt="" aria-hidden="true" loading="lazy">
     <div class="wrap hero-inner">
       <div class="hero-copy">
         <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>Edição especial de Natal</p>
@@ -134,7 +118,6 @@
 
   <!-- COMO FUNCIONA -->
   <section class="steps" id="como-funciona">
-    <img class="ornament ornament-pine-steps" src="assets/ornaments/pine-branch.svg" alt="" aria-hidden="true" loading="lazy">
     <div class="wrap">
       <header class="sec-head" data-reveal>
         <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>Do cardápio à mesa</p>
@@ -188,7 +171,6 @@
 
   <!-- DESTAQUES -->
   <section class="featured" id="destaques">
-    <img class="ornament ornament-bow-featured" src="assets/ornaments/bow.svg" alt="" aria-hidden="true" loading="lazy">
     <div class="wrap">
       <header class="sec-head" data-reveal>
         <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>Escolhas da temporada</p>
@@ -201,8 +183,6 @@
 
   <!-- CARDÁPIO -->
   <section class="shop" id="cardapio">
-    <img class="ornament ornament-ginger" src="assets/ornaments/gingerbread.svg" alt="" aria-hidden="true" loading="lazy">
-    <img class="ornament ornament-star-shop" src="assets/ornaments/star.svg" alt="" aria-hidden="true" loading="lazy">
     <div class="wrap">
       <header class="sec-head" data-reveal>
         <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>Vitrine de Natal</p>
@@ -278,9 +258,6 @@
 
   <!-- CTA FINAL -->
   <section class="closing">
-    <img class="ornament ornament-tree" src="assets/ornaments/tree.svg" alt="" aria-hidden="true" loading="lazy">
-    <img class="ornament ornament-snow-a" src="assets/ornaments/snow.svg" alt="" aria-hidden="true" loading="lazy">
-    <img class="ornament ornament-snow-b" src="assets/ornaments/snow.svg" alt="" aria-hidden="true" loading="lazy">
     <div class="wrap closing-inner" data-reveal>
       <p class="eyebrow light"><span class="eyebrow-line" aria-hidden="true"></span>Vamos combinar</p>
       <h2>Vai encomendar para o Natal?</h2>
@@ -376,6 +353,7 @@
 </aside>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<link rel="modulepreload" href="js/util.js">
 <script type="module" src="js/site.js"></script>
 </body>
 </html>

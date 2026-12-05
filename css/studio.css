@@ -550,3 +550,17 @@
 /* prévia do editor com proporção real */
 .st-modal-view img{width:auto;max-width:100%;max-height:52vh}
 @media(max-width:860px){.st-modal-view img{max-height:44vh}}
+
+/* ---------- v2: formatos, contagem e plano B de download ---------- */
+.st-counts{display:flex;flex-wrap:wrap;gap:8px}
+.st-counts .st-chip{min-width:74px;justify-content:center}
+.st-themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.st-theme{transition:transform .18s ease,box-shadow .18s ease}
+.st-theme:hover{transform:translateY(-2px);box-shadow:0 10px 22px -14px rgba(43,35,32,.5)}
+.st-generate{background:linear-gradient(135deg,#C2304A,#9B2230);box-shadow:0 14px 28px -14px rgba(155,34,48,.7);transition:transform .18s ease,filter .18s ease}
+.st-generate:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.st-save-fallback{position:fixed;inset:0;z-index:9999;background:rgba(20,14,10,.78);display:grid;place-items:center;padding:16px;overflow:auto}
+.st-save-card{background:#fff;border-radius:20px;padding:18px;max-width:420px;width:100%;text-align:center;display:grid;gap:12px}
+.st-save-card img{width:100%;max-height:62vh;object-fit:contain;border-radius:12px;background:#f4eee4}
+.st-save-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.st-save-actions a{display:inline-flex;align-items:center;text-decoration:none}

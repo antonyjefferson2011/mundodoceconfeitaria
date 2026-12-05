@@ -141,15 +141,17 @@ O site continua estático; só as funções em `api/` rodam no servidor.
 1. Importe o repositório na Vercel (framework **Other**, sem build).
 2. **Settings → Environment Variables** → crie `GEMINI_API_KEY` com sua chave do
    Google AI Studio (https://aistudio.google.com/apikey). Ela fica só no servidor e
-   **nunca** vai para o navegador. Opcional: `GEMINI_MODEL` (padrão `gemini-2.5-flash`).
+   **nunca** vai para o navegador. Opcional: `GEMINI_MODEL` (padrão `gemini-3.8-flash`).
 3. Faça o deploy. `vercel.json` já define `maxDuration: 60` para `/api/gemini` e inclui
    `assets/**` em `/api/assets`.
 4. Abra o painel → **Mundo Doce Studio** → **Gerar em massa**. Sem a chave, a ferramenta
    avisa que a IA não está configurada; as outras duas ferramentas seguem funcionando.
    Se aparecer erro de modelo indisponível, use o campo **Modelo da IA** (bloco avançado)
-   para digitar outro modelo do Gemini, como `gemini-2.0-flash`. O nome fica salvo no
+   para digitar outro modelo do Gemini, como `gemini-3.8-flash`. O nome fica salvo no
    navegador e cada requisição manda o modelo escolhido; em branco vale o `GEMINI_MODEL`
-   (ou o padrão `gemini-2.5-flash`).
+   (ou o padrão `gemini-3.8-flash`). O servidor também consulta `/v1beta/models` com a
+   sua chave e tenta automaticamente o substituto indicado pelo Google quando um modelo
+   é aposentado, então a geração não para de funcionar a cada troca de geração.
 
 Localmente a geração pela IA exige as mesmas variáveis (por exemplo num `.env` ou
 `vercel dev`); não coloque a chave em arquivos versionados. Sem chave, os testes e o

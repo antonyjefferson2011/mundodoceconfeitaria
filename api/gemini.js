@@ -12,7 +12,7 @@
      objective: "divulgar" | "encomendas" | ...,
      theme:    "natal" | ... | "livre",
      info:     "informações que devem aparecer",
-     model:    "gemini-2.5-flash" (opcional: troca o modelo do Gemini),
+     model:    "gemini-3.8-flash" (opcional: troca o modelo do Gemini),
      includeContact: true,
      business: { name, instagram, whatsappLabel, about },
      assets:   { ornaments:[{id,label}], backgrounds:[...], elements:[...] }
@@ -28,16 +28,18 @@ import {
   FORMATS, FORMAT_IDS, THEME_HINTS, TEXT_ROLES, normalizePlan, planIsUsable, planSignature
 } from "../lib/composition.js";
 
-const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-const FALLBACK_MODEL = "gemini-2.0-flash";
+const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+// Reservas conhecidas, da mais nova para a mais antiga. O servidor também
+// descobre os modelos reais da chave em /v1beta/models antes de desistir.
+const FALLBACK_MODELS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"];
 // Sugestões para o campo "Modelo da IA" do Studio. O usuário pode digitar outro.
 const SUGGESTED_MODELS = [
-  "gemini-2.5-flash",
-  "gemini-2.5-pro",
-  "gemini-2.0-flash",
-  "gemini-2.0-flash-lite",
-  "gemini-1.5-flash",
-  "gemini-1.5-pro"
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-4-argon"
 ];
 const MODEL_RE = /^[a-z0-9][a-z0-9._-]{2,63}$/i;
 const ENDPOINT = model => `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
@@ -46,6 +48,49 @@ const ENDPOINT = model => `https://generativelanguage.googleapis.com/v1beta/mode
 function pickModel(value) {
   const raw = clean(value, 80).replace(/^models\//i, "");
   return MODEL_RE.test(raw) ? raw : "";
+}
+
+const MODEL_CACHE_MS = 5 * 60 * 1000;
+const MODEL_SKIP = /(tts|image|live|audio|embedding|vision|exp\b|preview)/i;
+let modelCache = { at: 0, models: [] };
+
+/** Ordena modelos: versão mais alta primeiro, flash antes de lite. */
+function scoreModel(id) {
+  const m = /^gemini-(\d+)(?:\.(\d+))?/.exec(id);
+  if (!m) return -1;
+  const version = Number(m[1]) * 100 + Number(m[2] || 0);
+  const kind = /flash/.test(id) ? (/-lite/.test(id) ? 0 : 2) : /pro/.test(id) ? 1 : -1;
+  return version * 10 + kind;
+}
+
+/** Modelos que a chave pode usar para gerar texto (lista ao vivo, com cache). */
+async function listModels(apiKey) {
+  if (modelCache.at && Date.now() - modelCache.at < MODEL_CACHE_MS) return modelCache.models;
+  try {
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", {
+      headers: { "x-goog-api-key": apiKey }
+    });
+    const data = await res.json().catch(() => ({}));
+    const rows = Array.isArray(data?.models) ? data.models : [];
+    const models = rows
+      .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
+      .map(m => String(m.name || "").replace(/^models\//, ""))
+      .filter(id => /^gemini-\d/.test(id) && !MODEL_SKIP.test(id));
+    if (models.length) modelCache = { at: Date.now(), models };
+    return models;
+  } catch (e) { return []; }
+}
+
+/** A família 3+ removeu parâmetros de amostragem; 1.x/2.x ainda aceitam. */
+function generationConfigFor(model) {
+  const modern = /^gemini-([3-9]|\d{2,})/.test(model);
+  const config = {
+    maxOutputTokens: modern ? 16384 : 4096,
+    responseMimeType: "application/json",
+    responseSchema: RESPONSE_SCHEMA
+  };
+  if (!modern) { config.temperature = 1; config.topP = 0.95; }
+  return config;
 }
 
 const MAX_BODY = 6 * 1024 * 1024; // 6 MB (foto já vem reduzida pelo cliente)
@@ -316,7 +361,7 @@ async function callGemini(model, apiKey, payload) {
     const res = await fetch(ENDPOINT(model), {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, generationConfig: generationConfigFor(model) }),
       signal: ctrl.signal
     });
     const data = await res.json().catch(() => ({}));
@@ -339,12 +384,17 @@ export default async function handler(req, res) {
   res.setHeader("Content-Type", "application/json; charset=utf-8");
 
   if (req.method === "GET") {
+    const available = process.env.GEMINI_API_KEY ? await listModels(process.env.GEMINI_API_KEY) : [];
+    const models = available.length
+      ? available.slice().sort((a, b) => scoreModel(b) - scoreModel(a)).slice(0, 12)
+      : SUGGESTED_MODELS;
     return res.status(200).json({
       ok: true,
       configured: !!process.env.GEMINI_API_KEY,
       model: DEFAULT_MODEL,
-      fallback: FALLBACK_MODEL,
-      models: SUGGESTED_MODELS,
+      fallback: FALLBACK_MODELS[0],
+      fallbacks: FALLBACK_MODELS,
+      models,
       formats: FORMAT_IDS
     });
   }
@@ -386,54 +436,71 @@ export default async function handler(req, res) {
         text: "Você é diretor de arte sênior de uma confeitaria artesanal. Responde sempre em JSON válido, no esquema pedido, com composições originais e legíveis."
       }]
     },
-    generationConfig: {
-      temperature: 1,
-      topP: 0.95,
-      maxOutputTokens: 4096,
-      responseMimeType: "application/json",
-      responseSchema: RESPONSE_SCHEMA
-    }
   };
 
   const requestedModel = pickModel(body.model);
+  const primaryModel = requestedModel || DEFAULT_MODEL;
   if (body.model && !requestedModel) warnings.push("O nome do modelo enviado é inválido; usei o modelo padrão.");
 
-  let result;
-  let model = requestedModel || DEFAULT_MODEL;
-  const fallbackModel = FALLBACK_MODEL && FALLBACK_MODEL !== model ? FALLBACK_MODEL : "";
-  try {
-    result = await callGemini(model, apiKey, payload);
-  } catch (err) {
-    const retryable = err.status === 404 || /not found|not supported|not available|does not exist/i.test(err.message || "");
-    if (!retryable) {
-      const status = err.status === 429 ? 429 : err.status >= 500 ? 502 : 400;
-      return res.status(status).json({
-        error: err.status === 429
-          ? "O Gemini está recebendo muitas solicitações agora. Tente de novo em alguns segundos."
-          : `Falha ao falar com o Gemini: ${err.message}`,
-        code: "gemini_error",
-        model
-      });
-    }
-    if (!fallbackModel) {
-      return res.status(400).json({
-        error: `O modelo "${model}" não está disponível para esta chave (${err.message}). Escolha outro no campo “Modelo da IA” e gere de novo.`,
-        code: "model_not_found",
-        model
-      });
-    }
-    const failedModel = model;
-    model = fallbackModel;
+  // Ordem de tentativa: modelo pedido, reservas conhecidas e os modelos que a
+  // própria chave informa em /v1beta/models (protege contra aposentadorias).
+  const order = [];
+  const seenModels = new Set();
+  const addModel = id => {
+    const name = String(id || "").replace(/^models\//i, "");
+    if (!name || seenModels.has(name)) return;
+    seenModels.add(name);
+    order.push(name);
+  };
+  addModel(primaryModel);
+  FALLBACK_MODELS.forEach(addModel);
+  const available = await listModels(apiKey);
+  available
+    .slice()
+    .sort((a, b) => scoreModel(b) - scoreModel(a))
+    .slice(0, 3)
+    .forEach(addModel);
+
+  let result = null;
+  let lastErr = null;
+  for (const model of order) {
     try {
       result = await callGemini(model, apiKey, payload);
-      warnings.push(`O modelo ${failedModel} não respondeu; usei ${model}. Se preferir outro, mude no campo “Modelo da IA”.`);
-    } catch (second) {
-      return res.status(400).json({
-        error: `Nem o modelo "${failedModel}" nem o reserva "${model}" responderam (${second.message}). Escolha outro no campo “Modelo da IA” e gere de novo.`,
-        code: "model_not_found",
-        model: failedModel
-      });
+      if (model !== primaryModel) {
+        warnings.push(`O modelo ${primaryModel} não respondeu; usei ${model}. Se preferir outro, mude no campo “Modelo da IA”.`);
+      }
+      break;
+    } catch (err) {
+      lastErr = err;
+      if (err.status === 429) {
+        return res.status(429).json({
+          error: "O Gemini está recebendo muitas solicitações agora. Tente de novo em alguns segundos.",
+          code: "gemini_error"
+        });
+      }
+      if (err.status === 401 || err.status === 403) {
+        return res.status(400).json({
+          error: `A chave do Gemini recusou a requisição (${err.message}). Confira a GEMINI_API_KEY na Vercel.`,
+          code: "gemini_auth"
+        });
+      }
+      const retryable = !err.status || err.status === 400 || err.status === 404 || err.status >= 500;
+      if (!retryable) {
+        return res.status(502).json({ error: `Falha ao falar com o Gemini: ${err.message}`, code: "gemini_error", model });
+      }
+      // Mensagens de modelo desligado indicam o substituto: "use models/gemini-3.8-flash".
+      const hint = /models\/([a-z0-9][a-z0-9._-]{2,63})/i.exec(err.message || "");
+      if (hint) addModel(hint[1]);
     }
+  }
+
+  if (!result) {
+    const detail = lastErr?.message ? ` (${lastErr.message})` : "";
+    return res.status(400).json({
+      error: `Nenhum modelo do Gemini respondeu${detail}. Tentei: ${order.join(", ")}. Escolha outro no campo “Modelo da IA” ou apague o campo para usar o padrão.`,
+      code: "model_not_found",
+      models: order
+    });
   }
 
   let parsed;

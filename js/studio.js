@@ -357,7 +357,7 @@ export function mountStudio(root) {
                 <input class="st-mass-select" id="st-mass-model" list="st-mass-model-list" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Padrão da Vercel">
               </label>
               <datalist id="st-mass-model-list"></datalist>
-              <p class="st-hint">Em branco usa o modelo padrão do servidor. Se der erro de modelo, escreva outro (ex.: <b>gemini-2.0-flash</b>) e gere de novo.</p>
+              <p class="st-hint">Em branco usa o modelo padrão do servidor. Se der erro de modelo, escreva outro (ex.: <b>gemini-3.8-flash</b>) e gere de novo.</p>
 
               <div class="st-run">
                 <button class="st-generate" data-s="mass-generate" id="st-mass-btn" disabled>
@@ -1639,12 +1639,12 @@ export function mountStudio(root) {
   const MASS_LIMIT = 18;
   const MODEL_KEY = "md.studio.model";
   const SUGGESTED_MODELS = [
-    "gemini-2.5-flash",
-    "gemini-2.5-pro",
-    "gemini-2.0-flash",
-    "gemini-2.0-flash-lite",
-    "gemini-1.5-flash",
-    "gemini-1.5-pro"
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-4-argon"
   ];
 
   function storeMassModel(value) {

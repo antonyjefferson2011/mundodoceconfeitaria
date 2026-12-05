@@ -4,7 +4,7 @@ import {
 } from "./db.js";
 import { IMGBB_DEFAULT_KEY, SEED_PRODUCTS, SEED_GALLERY, DEFAULT_CATEGORIES } from "./config.js";
 import { brl, brDate } from "./cart.js";
-import { mountStudio } from "./studio.js?v=2026w";
+import { mountStudio } from "./studio.js?v=2026x";
 
 const $ = s => document.querySelector(s);
 const B = "../";                                   // prefixo de imagens locais (a página está em /admin/)
@@ -550,6 +550,14 @@ function prodForm(p) {
   openModal(`
     <div class="modal-head"><h3>${p ? "Editar" : "Novo"} produto</h3><button class="modal-close" data-close aria-label="Fechar">✕</button></div>
     <form id="pf" class="form">
+      <div class="ai-fill full">
+        <div class="ai-fill-head"><b>Cadastro rápido com IA</b><span class="ai-tag">Gemini</span></div>
+        <div class="ai-fill-line">
+          <input id="aiBrief" maxlength="300" autocomplete="off" placeholder="Ex.: naked cake de morango, 3 andares, serve 30 pessoas">
+          <button type="button" class="btn alt sm" id="aiGo">Preencher</button>
+        </div>
+        <p class="hint" id="aiStatus">Escreva o produto (ou só o nome) e a IA preenche nome, categoria, descrição e tamanhos. Preço em branco fica “a combinar”.</p>
+      </div>
       <label class="full">Nome<input name="name" required maxlength="80" value="${esc(p?.name)}"></label>
       <label>Preço base (R$) — 0 = sob consulta<input name="price" type="number" min="0" step="0.01" inputmode="decimal" value="${p?.price ?? ""}" required></label>
       <label>Categoria<input name="category" list="cl" value="${esc(p?.category)}" placeholder="Escolha ou digite"><datalist id="cl">${cats.map(c => `<option value="${esc(c)}">`).join("")}</datalist></label>
@@ -571,7 +579,63 @@ function prodForm(p) {
     </form>`);
 
   const pv = $("#pv"), perr = $("#perr");
+  const aiBrief = $("#aiBrief"), aiGo = $("#aiGo"), aiStatus = $("#aiStatus");
   $("#modalCard").querySelectorAll("[data-close]").forEach(b => b.onclick = closeModal);
+
+  const setAI = (msg, bad) => {
+    aiStatus.textContent = msg;
+    aiStatus.className = "hint" + (bad ? " bad" : "");
+  };
+
+  const fillWithAI = async () => {
+    const form = $("#pf");
+    const brief = aiBrief.value.trim() || form.querySelector('[name="name"]').value.trim();
+    if (!brief) {
+      setAI("Digite o nome ou uma descrição do produto para a IA preencher.", true);
+      aiBrief.focus();
+      return;
+    }
+    aiGo.disabled = true;
+    aiGo.textContent = "Consultando…";
+    setAI("A IA está montando o cadastro…", false);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 60000);
+    try {
+      const r = await fetch("/api/gemini", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ task: "product", brief, categories: cats }),
+        signal: ctrl.signal
+      });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j?.product) throw new Error(j?.error || `A IA respondeu ${r.status}.`);
+      const sug = j.product;
+      if (sug.name) form.querySelector('[name="name"]').value = sug.name;
+      if (sug.category) form.querySelector('[name="category"]').value = sug.category;
+      if (sug.description) form.querySelector('[name="description"]').value = sug.description;
+      form.querySelector('[name="price"]').value = sug.price > 0 ? sug.price : 0;
+      form.querySelector('[name="options"]').value = (sug.options || [])
+        .map(o => o.price > 0 ? `${o.label} | ${o.price}` : o.label).join("\n");
+      setAI(sug.price > 0
+        ? `Pronto! Confira o preço sugerido (${money(sug.price)}) antes de salvar.`
+        : "Pronto! Sem preço informado, o produto fica “a combinar” — digite o valor se quiser.", false);
+      form.querySelector('[name="price"]').focus();
+    } catch (e) {
+      const msg = e?.name === "AbortError"
+        ? "A IA demorou mais de 60 segundos. Tente de novo."
+        : (e?.message || "Não foi possível falar com a IA.");
+      setAI(msg, true);
+    } finally {
+      clearTimeout(timer);
+      aiGo.disabled = false;
+      aiGo.textContent = "Preencher";
+    }
+  };
+
+  aiGo.onclick = fillWithAI;
+  aiBrief.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); fillWithAI(); }
+  });
   $("#file").onchange = e => { const f = e.target.files[0]; if (f) { pv.src = URL.createObjectURL(f); pv.hidden = false; } };
   $("#imgurl").oninput = e => { if (e.target.value && !$("#file").files[0]) { pv.src = e.target.value; pv.hidden = false; } };
 

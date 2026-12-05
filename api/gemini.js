@@ -84,12 +84,12 @@ async function listModels(apiKey) {
 /** A família 3+ removeu parâmetros de amostragem; 1.x/2.x ainda aceitam.
  *  Para uma única arte o teto de saída é menor: a resposta volta bem antes
  *  do limite de 60s da função na Vercel (evita 504). */
-function generationConfigFor(model, quantity = 1) {
+function generationConfigFor(model, quantity = 1, schema = RESPONSE_SCHEMA) {
   const modern = /^gemini-([3-9]|\d{2,})/.test(model);
   const config = {
     maxOutputTokens: modern ? (quantity > 1 ? 16384 : 4096) : 4096,
     responseMimeType: "application/json",
-    responseSchema: RESPONSE_SCHEMA
+    responseSchema: schema
   };
   if (!modern) { config.temperature = 1; config.topP = 0.95; }
   return config;
@@ -356,14 +356,14 @@ function extractJson(text) {
   }
 }
 
-async function callGemini(model, apiKey, payload, timeoutMs = 20000, quantity = 1) {
+async function callGemini(model, apiKey, payload, timeoutMs = 20000, quantity = 1, config = null) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), Math.max(5000, timeoutMs));
   try {
     const res = await fetch(ENDPOINT(model), {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({ ...payload, generationConfig: generationConfigFor(model, quantity) }),
+      body: JSON.stringify({ ...payload, generationConfig: config || generationConfigFor(model, quantity) }),
       signal: ctrl.signal
     });
     const data = await res.json().catch(() => ({}));
@@ -379,6 +379,182 @@ async function callGemini(model, apiKey, payload, timeoutMs = 20000, quantity = 
   } finally {
     clearTimeout(timer);
   }
+}
+
+/* ================================================================
+   Cadastro de produto com IA  (POST /api/gemini { task: "product" })
+   Recebe uma descrição curta ("naked cake de morango") e devolve
+   nome, categoria, descrição, preço (0 = a combinar) e tamanhos.
+   A chave continua só aqui no servidor.
+   ================================================================ */
+
+const PRODUCT_SCHEMA = {
+  type: "object",
+  properties: {
+    name: { type: "string" },
+    category: { type: "string" },
+    description: { type: "string" },
+    price: { type: "number" },
+    options: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { label: { type: "string" }, price: { type: "number" } },
+        required: ["label", "price"]
+      }
+    }
+  },
+  required: ["name", "category", "description", "price", "options"]
+};
+
+function productPrompt(brief, categories) {
+  return `Cadastre este produto no cardápio da Mundo Doce Confeitaria:
+"${brief}"
+
+Categorias já usadas no painel: ${categories.length ? categories.join(", ") : "nenhuma ainda"}.
+
+Responda somente o JSON, sem markdown:
+{
+  "name": "nome comercial curto, com iniciais maiúsculas, até 60 caracteres",
+  "category": "categoria curta (reuse uma das existentes quando fizer sentido)",
+  "description": "1 ou 2 frases, até 220 caracteres, tom acolhedor e artesanal",
+  "price": 0,
+  "options": [ { "label": "P (15 cm)", "price": 0 } ]
+}
+
+Regras:
+- "price" é o preço em reais. Use 0 quando o valor não foi informado — no painel 0 significa "a combinar".
+- Em "options", liste apenas tamanhos, sabores ou variações citados no pedido. Sem preço informado use 0; sem variações devolva [].
+- Não invente sabores, recheios, tamanhos, prazos, quantidades ou preços que não estejam no texto.
+- Se o pedido trouxer apenas o nome (ex.: "naked cake"), descreva o produto de forma genérica e apetitosa, sem detalhes inventados.
+- Português do Brasil, sem emojis.`;
+}
+
+function normalizeProduct(raw, brief) {
+  const src = raw && typeof raw === "object"
+    ? (raw.product && typeof raw.product === "object" ? raw.product : raw)
+    : {};
+  const num = value => {
+    const n = Number(String(value == null ? "" : value).replace(",", "."));
+    return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
+  };
+  const options = (Array.isArray(src.options) ? src.options : []).slice(0, 8).map(item => {
+    if (typeof item === "string") return { label: clean(item, 40), price: 0 };
+    const label = clean(item && item.label, 40);
+    return label ? { label, price: num(item && item.price) } : null;
+  }).filter(Boolean);
+  return {
+    name: clean(src.name, 70) || clean(brief, 70),
+    category: clean(src.category, 40),
+    description: clean(src.description, 300),
+    price: num(src.price),
+    options
+  };
+}
+
+async function handleProduct(res, body, apiKey, clock) {
+  const brief = clean(body.brief, 300) || clean(body.product && body.product.name, 80);
+  if (!brief) {
+    return res.status(400).json({
+      error: "Descreva o produto para a IA. Ex.: “naked cake de morango para 30 pessoas”.",
+      code: "missing_brief"
+    });
+  }
+
+  const warnings = [];
+  const categories = (Array.isArray(body.categories) ? body.categories : [])
+    .map(c => clean(c, 40)).filter(Boolean).slice(0, 20);
+
+  const payload = {
+    contents: [{ role: "user", parts: [{ text: productPrompt(brief, categories) }] }],
+    systemInstruction: {
+      parts: [{ text: "Você organiza o cardápio de uma confeitaria artesanal brasileira. Responde sempre em JSON válido, no esquema pedido." }]
+    }
+  };
+
+  const requested = pickModel(body.model);
+  const primary = requested || DEFAULT_MODEL;
+  if (body.model && !requested) warnings.push("O nome do modelo enviado é inválido; usei o modelo padrão.");
+
+  const order = [];
+  const seen = new Set();
+  const addModel = id => {
+    const name = String(id || "").replace(/^models\//i, "");
+    if (!name || seen.has(name)) return;
+    seen.add(name);
+    order.push(name);
+  };
+  addModel(primary);
+  FALLBACK_MODELS.forEach(addModel);
+  (await listModels(apiKey))
+    .slice()
+    .sort((a, b) => scoreModel(b) - scoreModel(a))
+    .slice(0, 3)
+    .forEach(addModel);
+
+  let text = null;
+  let usedModel = "";
+  let lastErr = null;
+  let timedOut = false;
+
+  for (const model of order) {
+    if (timeLeft(clock) < 6000) { timedOut = true; break; }
+    try {
+      const config = generationConfigFor(model, 1, PRODUCT_SCHEMA);
+      config.maxOutputTokens = 2048;
+      const result = await callGemini(model, apiKey, payload, Math.min(20000, timeLeft(clock) - 2000), 1, config);
+      text = result.text;
+      usedModel = model;
+      break;
+    } catch (err) {
+      lastErr = err;
+      if (err.status === 429) {
+        return res.status(429).json({
+          error: "O Gemini está recebendo muitas solicitações agora. Tente de novo em alguns segundos.",
+          code: "gemini_error"
+        });
+      }
+      if (err.status === 401 || err.status === 403) {
+        return res.status(400).json({
+          error: `A chave do Gemini recusou a requisição (${err.message}). Confira a GEMINI_API_KEY na Vercel.`,
+          code: "gemini_auth"
+        });
+      }
+      const retryable = !err.status || err.status === 400 || err.status === 404 || err.status >= 500;
+      if (!retryable) {
+        return res.status(502).json({ error: `Falha ao falar com o Gemini: ${err.message}`, code: "gemini_error", model });
+      }
+      const hint = /models\/([a-z0-9][a-z0-9._-]{2,63})/i.exec(err.message || "");
+      if (hint) addModel(hint[1]);
+    }
+  }
+
+  if (!text) {
+    if (timedOut) {
+      return res.status(504).json({
+        error: "O Gemini demorou demais para responder. Tente de novo em alguns segundos.",
+        code: "gemini_timeout",
+        models: order
+      });
+    }
+    const detail = lastErr && lastErr.message ? ` (${lastErr.message})` : "";
+    return res.status(400).json({
+      error: `Nenhum modelo do Gemini respondeu${detail}. Tentei: ${order.join(", ")}.`,
+      code: "model_not_found",
+      models: order
+    });
+  }
+
+  let parsed;
+  try {
+    parsed = extractJson(text);
+  } catch (err) {
+    return res.status(502).json({ error: err.message, code: "invalid_json" });
+  }
+
+  const product = normalizeProduct(parsed, brief);
+  if (!product.description) warnings.push("A IA não sugeriu descrição; escreva uma manualmente.");
+  return res.status(200).json({ product, model: usedModel, warnings });
 }
 
 // Orçamento interno menor que os 60s de maxDuration: sobra tempo para
@@ -426,6 +602,10 @@ export default async function handler(req, res) {
     body = readBody(req);
   } catch (e) {
     return res.status(400).json({ error: e.message });
+  }
+
+  if (String(body.task || "") === "product") {
+    return handleProduct(res, body, apiKey, clock);
   }
 
   const request = sanitizeRequest(body);

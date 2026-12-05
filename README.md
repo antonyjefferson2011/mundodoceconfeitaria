@@ -22,7 +22,7 @@ js/studio-assets.js   catálogo de assets (manifest + /api/assets) e carregament
 js/studio-compose.js  renderizador de composições livres vindas da IA (Canvas)
 js/studio.js          Mundo Doce Studio: interface e fluxo
 css/studio.css        estilos do Studio
-api/gemini.js         backend seguro: diretor de arte (Gemini) → JSON de composição
+api/gemini.js         backend seguro do Gemini: cadastro de produto com IA (a chave fica no servidor)
 api/assets.js         lista os assets reais das pastas (fallback: assets/manifest.json)
 lib/composition.js    esquema, normalização e edições das composições (compartilhado)
 lib/asset-labels.js   rótulos em português dos assets
@@ -87,10 +87,13 @@ npm run build:assets    # grava assets/manifest.json
   indisponíveis** (o site não aceita pedido nessas datas).
 - **Produtos** — cadastro, edição, exclusão, preços, descrição, imagem (ImgBB ou URL),
   categorias, disponibilidade e **tamanhos/opções** (`Rótulo | Preço` por linha).
+  - **Cadastro rápido com IA** — em *Novo produto*, escreva o produto (“naked cake de
+    morango”, “caseirinho de coco”) e clique em **Preencher**: o Gemini sugere nome,
+    categoria, descrição e tamanhos. O preço vem em branco (= “a combinar”) e você
+    digita o valor se quiser. Se você citar um preço no texto, ele é usado.
 - **Campanha de Natal** — marca quais produtos aparecem em "Destaques da vitrine".
   Sem nenhum marcado, o site mostra os três primeiros com foto.
-- **Mundo Doce Studio** — duas ferramentas no mesmo lugar, tudo no navegador
-  (sem servidor, sem IA paga):
+- **Mundo Doce Studio** — duas ferramentas no mesmo lugar, geradas no navegador:
   - **Stories em lote** — uma arte 1080×1920 por foto. Upload múltiplo/arrastar-e-soltar/
     pasta, tema, objetivo, textos opcionais com preenchimento automático, 10 layouts
     alternados (incluindo cartaz e faixa de festa), decoração natalina variada por arte,
@@ -99,16 +102,6 @@ npm run build:assets    # grava assets/manifest.json
     nome do produto e texto pequeno; mostrar/ocultar cada texto; mudar tamanho, cor,
     alinhamento e posição; adicionar textos livres com etiqueta legível; alterar layout/
     decoração/recorte; voltar ao layout original. A prévia e o PNG usam a mesma composição.
-  - **Gerar em massa (IA)** — o Gemini age como diretor de arte: recebe o produto,
-    a foto, o formato, o objetivo, o tema e as informações do post, e devolve um JSON
-    com a composição (fundo, recorte da foto, textos, ornamentos e logo), usando apenas
-    ids de assets que existem de verdade. Cada arte recebe uma composição própria —
-    não são cópias com cor trocada. Você escolhe um ou mais produtos, quantidade,
-    formato (Story 1080×1920, Post 1080×1080 ou Promo 1080×1350), objetivo e tema.
-    Os resultados aparecem um a um com progresso, e cada arte pode ser visualizada,
-    editada (textos arrastáveis, tamanho, cor, camadas), regenerada e baixada em PNG
-    ou em ZIP. A foto é sempre a original — a IA nunca desenha o produto. Requer
-    `GEMINI_API_KEY` na Vercel (veja Publicar).
   - **Tabela de 9 bolos** — catálogo vertical com até 9 bolos (foto, nome, preço e link
     de encomenda por bolo). A grade se adapta de 1 a 9 itens, respeita a área segura e não
     exibe preço ou link não informados. Exporta o banner em PNG e um catálogo HTML
@@ -136,7 +129,7 @@ removidos; o contato direto continua na seção **Contato** e no rodapé.
 - Ou **Netlify / GitHub Pages**: envie a pasta inteira. `/admin/` funciona como rota.
 - A Vercel publica o site; as regras do Firestore são publicadas no Console do Firebase.
 
-### Vercel + Gemini (geração em massa)
+### Vercel + Gemini (cadastro de produto com IA)
 O site continua estático; só as funções em `api/` rodam no servidor.
 1. Importe o repositório na Vercel (framework **Other**, sem build).
 2. **Settings → Environment Variables** → crie `GEMINI_API_KEY` com sua chave do
@@ -144,24 +137,19 @@ O site continua estático; só as funções em `api/` rodam no servidor.
    **nunca** vai para o navegador. Opcional: `GEMINI_MODEL` (padrão `gemini-3.8-flash`).
 3. Faça o deploy. `vercel.json` já define `maxDuration: 60` para `/api/gemini` e inclui
    `assets/**` em `/api/assets`.
-4. Abra o painel → **Mundo Doce Studio** → **Gerar em massa**. Sem a chave, a ferramenta
-   avisa que a IA não está configurada; as outras duas ferramentas seguem funcionando.
-   Se aparecer erro de modelo indisponível, use o campo **Modelo da IA** (bloco avançado)
-   para digitar outro modelo do Gemini, como `gemini-3.8-flash`. O nome fica salvo no
-   navegador e cada requisição manda o modelo escolhido; em branco vale o `GEMINI_MODEL`
-   (ou o padrão `gemini-3.8-flash`). O servidor também consulta `/v1beta/models` com a
-   sua chave e tenta automaticamente o substituto indicado pelo Google quando um modelo
-   é aposentado, então a geração não para de funcionar a cada troca de geração.
-   Cada arte é pedida em uma requisição separada (uma chamada por arte), então nenhuma
-   chamada chega perto do limite de 60s da função — antes, 6 artes num só pedido
-   estouravam o tempo e a Vercel devolvia **504**. O servidor ainda reserva um
-   orçamento interno de ~45s: se o Gemini demorar, ele responde um 504 explicativo em
-   JSON ("gere menos artes por vez") em vez de deixar o gateway matar a função, e o
-   Studio tenta a mesma arte mais uma vez automaticamente.
+4. Abra o painel → **Produtos** → **+ Novo produto** → escreva o produto e clique em
+   **Preencher**. Sem a chave, o painel mostra “GEMINI_API_KEY não configurada” e o
+   cadastro manual continua funcionando normalmente.
+   O modelo padrão é `gemini-3.8-flash` (ou o que estiver em `GEMINI_MODEL`). O servidor
+   consulta `/v1beta/models` com a sua chave e tenta automaticamente o substituto
+   indicado pelo Google quando um modelo é aposentado, então o cadastro não para de
+   funcionar a cada troca de geração. Cada sugestão é uma chamada curta (uma por
+   produto), com orçamento interno de ~45s; se o Gemini demorar, a função responde um
+   504 explicativo em JSON em vez de deixar o gateway matar a requisição.
 
-Localmente a geração pela IA exige as mesmas variáveis (por exemplo num `.env` ou
-`vercel dev`); não coloque a chave em arquivos versionados. Sem chave, os testes e o
-resto do Studio funcionam normalmente.
+A chave **nunca** vai para o navegador nem para o repositório: fica só na variável de
+ambiente `GEMINI_API_KEY` da Vercel (ou num `.env` local, que não deve ser versionado).
+Sem chave, os testes e o resto do painel funcionam normalmente.
 
 ## 7) ImgBB
 A chave fornecida já vem pré-configurada. Troque/teste em **Configurações → ImgBB**

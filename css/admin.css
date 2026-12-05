@@ -319,3 +319,20 @@ label{display:flex;flex-direction:column;gap:6px;font-size:.82rem;font-weight:50
   .toolbar select{flex:1 1 100%;width:100%}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* ---------- cadastro de produto com IA ---------- */
+.ai-fill{
+  display:flex;flex-direction:column;gap:10px;padding:14px;
+  border:1px dashed #C9BCA4;border-radius:12px;background:linear-gradient(180deg,#FFFDF8,#FAF5EA);
+}
+.ai-fill-head{display:flex;align-items:center;gap:8px}
+.ai-fill-head b{font-size:.9rem;color:var(--ink)}
+.ai-tag{
+  font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600;
+  color:var(--accent);background:var(--accent-soft);padding:3px 8px;border-radius:999px;
+}
+.ai-fill-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ai-fill-line input{flex:1 1 240px}
+.ai-fill .hint{font-size:.76rem;color:var(--muted);line-height:1.45}
+.ai-fill .hint.bad{color:var(--red);font-weight:500}
+@media(max-width:600px){.ai-fill-line .btn{width:100%}}

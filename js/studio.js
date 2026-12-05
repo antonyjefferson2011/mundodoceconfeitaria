@@ -15,9 +15,6 @@ import {
 import { autoCopy } from "./studio-texts.js";
 import { createZip } from "./studio-zip.js";
 import { buildCatalogHtml, catalogFilename, safeLink } from "./studio-catalog.js";
-import { formatById, applyPlanEdits, normalizePlan, THEME_HINTS } from "../lib/composition.js";
-import { renderComposition, compositionPreview } from "./studio-compose.js";
-import { loadAssetManifest, loadAssetCategory, manifestForPrompt } from "./studio-assets.js";
 
 let activeAbort = null;
 
@@ -58,26 +55,7 @@ export function mountStudio(root) {
     logo: null,
     assets: null,
     invalid: [],
-    assetManifest: null,
-    aiAssets: null,
-    mass: {
-      products: [],
-      selected: [],
-      quantity: 3,
-      formats: ["story"],
-      objective: "divulgar",
-      theme: "natal",
-      info: "",
-      price: "",
-      model: "",
-      includeContact: true,
-      running: false,
-      items: [],
-      warnings: [],
-      api: null,
-      total: 0,
-      done: 0
-    }
+    assetManifest: null
   };
 
   const catalog = {
@@ -123,9 +101,6 @@ export function mountStudio(root) {
         </button>
         <button type="button" role="tab" data-s="mode" data-art="catalog" aria-selected="false">
           <b>Tabela de preços (2 a 9)</b><small>você escolhe quantos itens</small>
-        </button>
-        <button type="button" role="tab" data-s="mode" data-art="mass" aria-selected="false">
-          <b>Gerar em massa</b><small>várias artes com IA</small>
         </button>
       </div>
 
@@ -312,101 +287,6 @@ export function mountStudio(root) {
         </div>
       </div>
 
-      <div id="st-mass" hidden>
-        <div class="st-layout">
-          <div class="st-side">
-            <section class="st-card">
-              <div class="st-card-head">
-                <h3><span class="st-step">1</span> Produtos</h3>
-                <span class="st-pill" id="st-mass-count">0 selecionado(s)</span>
-              </div>
-              <p class="st-hint">Escolha o que entra nas artes: os produtos cadastrados no painel e as fotos que já estão no lote. O produto é sempre a sua foto real.</p>
-              <div class="st-mass-products" id="st-mass-products"></div>
-              <div class="st-thumbs-foot">
-                <button class="st-link" data-s="mass-refresh">Atualizar lista</button>
-                <span class="st-mass-lib" id="st-mass-lib"></span>
-              </div>
-            </section>
-
-            <section class="st-card">
-              <div class="st-card-head"><h3><span class="st-step">2</span> Quantidade e recado</h3></div>
-              <div class="st-fields">
-                <label>Artes por produto
-                  <input type="number" id="st-mass-qty" min="1" max="6" step="1" value="3" inputmode="numeric">
-                </label>
-                <label>Preço <span class="st-optional">opcional</span>
-                  <input data-mass="price" data-price inputmode="decimal" maxlength="24" placeholder="Sem preço">
-                </label>
-                <label class="st-full">Informações que devem aparecer
-                  <textarea data-mass="info" maxlength="200" rows="3" placeholder="Ex.: Encomendas até 20/12 · Retirada no dia 24"></textarea>
-                </label>
-              </div>
-
-              <div class="st-card-head st-gap"><h3><span class="st-step">3</span> Formato</h3></div>
-              <div class="st-chips" id="st-mass-formats"></div>
-
-              <div class="st-card-head st-gap"><h3><span class="st-step">4</span> Objetivo</h3></div>
-              <div class="st-chips" id="st-mass-objectives"></div>
-
-              <div class="st-card-head st-gap"><h3><span class="st-step">5</span> Tema visual</h3></div>
-              <select class="st-mass-select" data-mass="theme" id="st-mass-theme"></select>
-              <label class="st-check st-mass-contact"><input type="checkbox" data-mass="contact" checked> Incluir Instagram e WhatsApp no rodapé</label>
-
-              <div class="st-card-head st-gap"><h3>Modelo da IA <span class="st-optional">avançado</span></h3></div>
-              <label class="st-mass-model">Modelo do Gemini
-                <input class="st-mass-select" id="st-mass-model" list="st-mass-model-list" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Padrão da Vercel">
-              </label>
-              <datalist id="st-mass-model-list"></datalist>
-              <p class="st-hint">Em branco usa o modelo padrão do servidor. Se der erro de modelo, escreva outro (ex.: <b>gemini-3.8-flash</b>) e gere de novo.</p>
-
-              <div class="st-run">
-                <button class="st-generate" data-s="mass-generate" id="st-mass-btn" disabled>
-                  ${ICONS.spark}
-                  <span id="st-mass-btn-label">Gerar em massa</span>
-                </button>
-                <p class="st-run-note" id="st-mass-note">Selecione pelo menos um produto.</p>
-              </div>
-            </section>
-          </div>
-
-          <section class="st-card st-results">
-            <div class="st-results-head">
-              <div>
-                <h3>Artes geradas</h3>
-                <p id="st-mass-sub">Cada arte é uma composição própria, feita pela IA com a sua foto.</p>
-              </div>
-              <div class="st-results-actions">
-                <button class="st-ghost sm" data-s="mass-zip" id="st-mass-zip" disabled>${ICONS.zip} Baixar todas (ZIP)</button>
-              </div>
-            </div>
-
-            <div class="st-progress" id="st-mass-progress" hidden>
-              <div class="st-progress-top">
-                <b id="st-mass-p-label">Gerando…</b>
-                <span id="st-mass-p-count"></span>
-              </div>
-              <div class="st-bar"><i id="st-mass-p-bar"></i></div>
-              <div class="st-progress-meta">
-                <span id="st-mass-p-left"></span>
-                <span id="st-mass-p-err"></span>
-              </div>
-            </div>
-
-            <div class="st-empty" id="st-mass-empty">
-              <div class="st-empty-art" aria-hidden="true">
-                <span class="st-empty-card a"></span>
-                <span class="st-empty-card b"></span>
-                <span class="st-empty-card c"></span>
-              </div>
-              <b>Nenhuma arte em massa ainda</b>
-              <span>Escolha os produtos, o formato e o objetivo. A IA monta várias composições diferentes e você edita, regenera e baixa cada uma.</span>
-            </div>
-
-            <div class="st-gallery" id="st-mass-gallery"></div>
-          </section>
-        </div>
-      </div>
-
       <div class="st-modal" id="st-modal" hidden></div>
       <div class="st-lightbox" id="st-lightbox" hidden></div>
       <div class="st-toast" id="st-toast" role="status" aria-live="polite"></div>
@@ -460,29 +340,6 @@ export function mountStudio(root) {
     catHtml: q("#st-cat-html"),
     catShare: q("#st-cat-share"),
     catAdd: q("[data-s=cat-add]"),
-    mass: q("#st-mass"),
-    massProducts: q("#st-mass-products"),
-    massCount: q("#st-mass-count"),
-    massLib: q("#st-mass-lib"),
-    massFormats: q("#st-mass-formats"),
-    massObjectives: q("#st-mass-objectives"),
-    massTheme: q("#st-mass-theme"),
-    massModel: q("#st-mass-model"),
-    massModelList: q("#st-mass-model-list"),
-    massQty: q("#st-mass-qty"),
-    massBtn: q("#st-mass-btn"),
-    massBtnLabel: q("#st-mass-btn-label"),
-    massNote: q("#st-mass-note"),
-    massGallery: q("#st-mass-gallery"),
-    massEmpty: q("#st-mass-empty"),
-    massSub: q("#st-mass-sub"),
-    massProgress: q("#st-mass-progress"),
-    massPLabel: q("#st-mass-p-label"),
-    massPCount: q("#st-mass-p-count"),
-    massPBar: q("#st-mass-p-bar"),
-    massPLeft: q("#st-mass-p-left"),
-    massPErr: q("#st-mass-p-err"),
-    massZip: q("#st-mass-zip")
   };
 
   /* ---------------- utilidades ---------------- */
@@ -524,6 +381,10 @@ export function mountStudio(root) {
     if (!/[a-zà-ú]/i.test(base)) return "";
     if (/^(img|image|dsc|dscn|photo|foto|fotos|fotografia|screenshot|captura|whatsapp|download|sem nome|untitled|nova|novo|final|editada?)$/i.test(lower)) return "";
     return base.replace(/(^|\s)\p{L}/gu, c => c.toUpperCase());
+  }
+
+  function findItem(id) {
+    return state.items.find(i => i.id === id) || null;
   }
 
   function ensureAssets() {
@@ -615,7 +476,6 @@ export function mountStudio(root) {
     updateControls();
     if (added) notify(`${added} foto(s) adicionada(s) ao lote.`);
     if (state.items.length && !el.gallery.children.length) renderGallery();
-    if (added && state.mass.products.length) loadMassProducts(true);
   }
 
   function removeItem(item) {
@@ -626,7 +486,6 @@ export function mountStudio(root) {
     renderThumbs();
     renderGallery();
     updateControls();
-    if (state.mass.products.length) loadMassProducts(true);
   }
 
   function clearAll() {
@@ -638,7 +497,6 @@ export function mountStudio(root) {
     renderInvalid();
     renderGallery();
     updateControls();
-    if (state.mass.products.length) loadMassProducts(true);
     notify("Lote limpo.");
   }
 
@@ -739,13 +597,13 @@ export function mountStudio(root) {
 
   function itemCard(it) {
     const st = STATUS[it.status] || STATUS.fila;
-    const layout = it.plan ? it.plan.concept : it.layout != null ? LAYOUTS[it.layout]?.label : "";
+    const layout = it.layout != null ? LAYOUTS[it.layout]?.label : "";
     const edited = Object.keys(it.overrideTexts || {}).length || (it.extras || []).length || Object.keys(it.style || {}).length;
     const preview = it.preview
       ? `<img src="${it.preview}" alt="Prévia do story de ${esc(it.name)}" loading="lazy">`
       : `<span class="st-shot-empty">${it.status === "gerando" ? '<i class="st-spin"></i>' : ICONS.spark}</span>`;
     return `<article class="st-item ${it.status}" data-id="${it.id}">
-      <button type="button" class="st-shot" data-s="zoom" ${it.preview ? "" : "disabled"}${it.plan ? ` style="aspect-ratio:${it.w || 1080}/${it.h || 1920}"` : ""} aria-label="Ampliar arte de ${esc(it.name)}">
+      <button type="button" class="st-shot" data-s="zoom" ${it.preview ? "" : "disabled"} aria-label="Ampliar arte de ${esc(it.name)}">
         ${preview}
         <span class="st-status ${st.cls}">${st.label}</span>
         ${layout && it.status === "pronto" ? `<span class="st-tag">${esc(layout)}</span>` : ""}
@@ -773,7 +631,7 @@ export function mountStudio(root) {
   }
 
   function syncCard(it) {
-    const current = root.querySelector(`${it.plan ? "#st-mass-gallery" : "#st-gallery"} .st-item[data-id="${it.id}"]`);
+    const current = root.querySelector(`#st-gallery .st-item[data-id="${it.id}"]`);
     if (!current) { renderGallery(); return; }
     const tmp = document.createElement("div");
     tmp.innerHTML = itemCard(it);
@@ -783,14 +641,7 @@ export function mountStudio(root) {
   }
 
   /* ---------------- geração ---------------- */
-  function planTexts(it) {
-    const out = { kicker: "", title: "", subtitle: "", cta: "", price: "", info: "", extra: "" };
-    (it.plan?.texts || []).forEach(t => { if (!out[t.role]) out[t.role] = t.text; });
-    return out;
-  }
-
   function effectiveTexts(it) {
-    if (it.plan) return planTexts(it);
     const batch = state.batch || { theme: state.theme, objective: state.objective, texts: state.texts };
     const auto = it.auto || { title: "", subtitle: "", cta: "" };
     const ov = it.overrideTexts || {};
@@ -834,22 +685,7 @@ export function mountStudio(root) {
       let info = null;
       let preview = "";
 
-      if (it.plan) {
-        // Arte gerada pela IA: composição livre descrita em JSON.
-        await ensureAiAssets();
-        const plan = applyPlanEdits(it.plan, it);
-        info = renderComposition(canvas, {
-          plan,
-          img: it.img,
-          ornaments: state.aiAssets?.ornaments || {},
-          logo: state.logo,
-          contact: contactFor(),
-          palette: themeById(plan.theme).pal
-        });
-        it.w = info.w;
-        it.h = info.h;
-        preview = compositionPreview(canvas);
-      } else {
+      {
         await ensureAssets();
         info = renderStory(canvas, {
           img: it.img,
@@ -888,7 +724,6 @@ export function mountStudio(root) {
     syncCard(it);
     updateProgress(!state.generating);
     updateControls();
-    updateMassExport();
   }
 
   async function generate() {
@@ -949,20 +784,6 @@ export function mountStudio(root) {
   }
 
   function restoreComposition(it) {
-    if (it.plan) {
-      it.plan = it.basePlan;
-      it.overrideTexts = {};
-      it.hiddenTexts = {};
-      it.style = {};
-      it.extras = [];
-      it.priceOverride = null;
-      it.showPrice = true;
-      renderItem(it).then(() => {
-        if (!el.modal.hidden) openEditor(it);
-        notify("Composição original da IA restaurada.");
-      });
-      return;
-    }
     it.variant = 0;
     it.layout = pickLayout(it.index, 0);
     it.deco = null;
@@ -983,15 +804,13 @@ export function mountStudio(root) {
   /* ---------------- downloads ---------------- */
   function downloadItem(it) {
     if (!it?.blob) { notify("Arte ainda não está pronta.", true); return; }
-    const name = it.plan ? massFilename(it, itemsIndex(it)) : storyFilename(itemsIndex(it) + 1, it.label);
+    const name = storyFilename(itemsIndex(it) + 1, it.label);
     saveBlob(it.blob, name);
     notify("Baixando " + name);
   }
 
   function itemsIndex(it) {
-    const inBatch = state.items.indexOf(it);
-    if (inBatch >= 0) return inBatch;
-    return Math.max(0, state.mass.items.indexOf(it));
+    return Math.max(0, state.items.indexOf(it));
   }
 
   async function downloadZip(btn) {
@@ -1217,8 +1036,7 @@ export function mountStudio(root) {
   function openEditor(it) {
     if (!it || it.status !== "pronto") return;
     const t = effectiveTexts(it);
-    const planPrice = it.plan?.texts?.find(x => x.role === "price")?.text || "";
-    const priceRaw = it.priceOverride != null ? it.priceOverride : (planPrice || (state.batch || state).texts.price || "");
+    const priceRaw = it.priceOverride != null ? it.priceOverride : ((state.batch || state).texts.price || "");
     const layoutValue = it.layout == null ? "" : String(it.layout);
     const decoValue = it.deco == null ? "" : String(it.deco);
     el.modal.innerHTML = `
@@ -1226,8 +1044,8 @@ export function mountStudio(root) {
       <div class="st-modal-card st-modal-wide" role="dialog" aria-modal="true" aria-label="Editar story">
         <div class="st-modal-head">
           <div>
-            <h3>Editar ${it.plan ? "arte" : "story"}</h3>
-            <p>${esc(it.label || it.name)}${it.plan ? " · composição da IA" : ""} · as mudanças aparecem na prévia e no PNG</p>
+            <h3>Editar story</h3>
+            <p>${esc(it.label || it.name)} · as mudanças aparecem na prévia e no PNG</p>
           </div>
           <button class="st-icon-btn" data-s="close-modal" aria-label="Fechar">✕</button>
         </div>
@@ -1248,8 +1066,6 @@ export function mountStudio(root) {
             ${roleGroup(it, "title", "Título", { multiline: true, max: 90, current: t.title })}
             ${roleGroup(it, "subtitle", "Subtítulo", { multiline: true, max: 120, current: t.subtitle })}
             ${roleGroup(it, "cta", "Chamada para ação", { max: 40, current: t.cta })}
-            ${it.plan && t.info ? roleGroup(it, "info", "Informação extra", { multiline: true, max: 160, current: t.info }) : ""}
-            ${it.plan && t.extra ? roleGroup(it, "extra", "Texto extra", { multiline: true, max: 160, current: t.extra }) : ""}
 
             <section class="st-edit-group">
               <div class="st-edit-head">
@@ -1261,7 +1077,7 @@ export function mountStudio(root) {
 
             ${extrasEditor(it)}
 
-            <details class="st-more st-edit-advanced"${it.plan ? " hidden" : ""}>
+            <details class="st-more st-edit-advanced">
               <summary>Layout e composição</summary>
               <div class="st-more-body">
                 <label>Layout
@@ -1630,481 +1446,6 @@ export function mountStudio(root) {
     notify("Catálogo com links gerado. Abra o arquivo no navegador ou hospede-o.");
   }
 
-  /* ---------------- gerar em massa (Gemini) ---------------- */
-  const MASS_FORMATS = [
-    { id: "story", label: "Story 9:16" },
-    { id: "post", label: "Post 1:1" },
-    { id: "promo", label: "Post 4:5" }
-  ];
-  const MASS_LIMIT = 18;
-  const MODEL_KEY = "md.studio.model";
-  const SUGGESTED_MODELS = [
-    "gemini-3.8-flash",
-    "gemini-3.6-flash",
-    "gemini-3.5-flash",
-    "gemini-3.5-flash-lite",
-    "gemini-3.1-flash-lite",
-    "gemini-4-argon"
-  ];
-
-  function storeMassModel(value) {
-    state.mass.model = value;
-    try {
-      if (value) localStorage.setItem(MODEL_KEY, value);
-      else localStorage.removeItem(MODEL_KEY);
-    } catch (e) { /* navegador sem localStorage */ }
-  }
-
-  function renderMassModels() {
-    if (!el.massModelList) return;
-    const list = state.mass.api?.models?.length ? state.mass.api.models : SUGGESTED_MODELS;
-    el.massModelList.innerHTML = list.map(m => `<option value="${esc(m)}"></option>`).join("");
-  }
-
-  const massSelectedProducts = () => {
-    const ids = new Set(state.mass.selected);
-    return state.mass.products.filter(p => ids.has(p.id));
-  };
-
-  function findItem(id) {
-    return state.items.find(i => i.id === id) || state.mass.items.find(i => i.id === id) || null;
-  }
-
-  async function ensureAiAssets() {
-    if (state.aiAssets) return state.aiAssets;
-    const manifest = await loadAssetManifest();
-    state.assetManifest = manifest;
-    const ornaments = await loadAssetCategory(manifest, "ornaments");
-    const elements = await loadAssetCategory(manifest, "elements");
-    const byId = { ...elements.byId };
-    ornaments.list.forEach(a => { byId[a.id] = a; });
-    state.aiAssets = { ornaments: byId, ornamentsList: ornaments.list, elements, manifest };
-    if (el.massLib) {
-      const n = ornaments.list.length + elements.list.length;
-      el.massLib.textContent = n
-        ? `${n} elemento(s) gráfico(s) do projeto`
-        : "Sem elementos gráficos em assets/ — a IA usa cor e tipografia";
-    }
-    return state.aiAssets;
-  }
-
-  async function checkMassApi() {
-    if (state.mass.api) return state.mass.api;
-    try {
-      const res = await fetch("../api/gemini", { headers: { Accept: "application/json" }, cache: "no-store" });
-      const data = await res.json().catch(() => ({}));
-      state.mass.api = {
-        ok: res.ok,
-        configured: res.ok && !!data.configured,
-        model: res.ok ? String(data.model || "") : "",
-        models: res.ok && Array.isArray(data.models) ? data.models.filter(m => typeof m === "string") : [],
-        message: res.ok
-          ? (data.configured ? "" : "Falta configurar GEMINI_API_KEY na Vercel para usar a IA.")
-          : "A geração com IA só funciona no site publicado na Vercel (aqui o /api não responde)."
-      };
-      renderMassModels();
-    } catch (e) {
-      state.mass.api = {
-        ok: false,
-        configured: false,
-        message: "A geração com IA só funciona no site publicado na Vercel. Publique o projeto para liberar o botão."
-      };
-    }
-    return state.mass.api;
-  }
-
-  function productImageSrc(p) {
-    if (!p) return "";
-    if (p.kind === "upload") return p.src || "";
-    const raw = String(p.src || "");
-    if (!raw) return "";
-    if (/^(https?:|data:)/.test(raw)) return raw;
-    return "../" + raw.replace(/^\.\//, "");
-  }
-
-  async function loadMassProducts(force = false) {
-    if (state.mass.products.length && !force) return;
-    const catalogProducts = [];
-    try {
-      const rows = await listSafe("products");
-      rows.forEach(p => {
-        if (!p || !p.name) return;
-        catalogProducts.push({
-          id: "cat:" + (p.id || p.name),
-          kind: "catalog",
-          name: String(p.name),
-          description: String(p.description || ""),
-          price: p.price ? formatPrice(p.price) : "",
-          category: String(p.category || ""),
-          src: String(p.image || ""),
-          img: null
-        });
-      });
-    } catch (e) { /* sem catálogo: segue só com as fotos do lote */ }
-
-    const uploads = state.items.map(it => ({
-      id: "up:" + it.id,
-      kind: "upload",
-      name: it.label || labelFromName(it.name) || "Foto do lote",
-      description: "",
-      price: state.texts.price || "",
-      category: "Foto do lote",
-      src: it.url,
-      img: it.img
-    }));
-
-    state.mass.products = [...catalogProducts, ...uploads];
-    const valid = new Set(state.mass.products.map(p => p.id));
-    state.mass.selected = state.mass.selected.filter(id => valid.has(id));
-    if (!state.mass.selected.length) {
-      state.mass.selected = uploads.length
-        ? uploads.map(u => u.id)
-        : catalogProducts.slice(0, 3).map(p => p.id);
-    }
-    renderMassProducts();
-    updateMassControls();
-  }
-
-  function renderMassProducts() {
-    if (!el.massProducts) return;
-    if (!state.mass.products.length) {
-      el.massProducts.innerHTML = `<p class="st-hint">Nenhum produto encontrado. Cadastre produtos no painel ou adicione fotos em “Stories em lote”.</p>`;
-      return;
-    }
-    el.massProducts.innerHTML = state.mass.products.map(p => {
-      const on = state.mass.selected.includes(p.id);
-      const src = productImageSrc(p);
-      return `<label class="st-mass-prod${on ? " on" : ""}">
-        <input type="checkbox" data-s="mass-prod" data-id="${esc(p.id)}" ${on ? "checked" : ""}>
-        <span class="st-mass-prod-img">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : ICONS.image}</span>
-        <span class="st-mass-prod-name">${esc(p.name)}<small>${esc(p.category || "Catálogo")}</small></span>
-      </label>`;
-    }).join("");
-  }
-
-  function renderMassOptions() {
-    if (!el.massFormats) return;
-    el.massFormats.innerHTML = MASS_FORMATS.map(f => {
-      const on = state.mass.formats.includes(f.id);
-      return `<button type="button" class="st-chip${on ? " on" : ""}" data-s="mass-format" data-value="${f.id}" aria-pressed="${on}">${f.label}</button>`;
-    }).join("");
-    el.massObjectives.innerHTML = OBJECTIVES.map(o => {
-      const on = state.mass.objective === o.id;
-      return `<button type="button" class="st-chip${on ? " on" : ""}" data-s="mass-objective" data-value="${o.id}" aria-pressed="${on}">${esc(o.label)}</button>`;
-    }).join("");
-    el.massTheme.innerHTML = `<option value="livre">Livre (a IA escolhe a paleta)</option>` +
-      THEMES.map(t => `<option value="${t.id}"${state.mass.theme === t.id ? " selected" : ""}>${esc(t.label)}</option>`).join("");
-  }
-
-  function updateMassControls() {
-    if (!el.massBtn) return;
-    const count = massSelectedProducts().length;
-    const total = count * Number(state.mass.quantity || 1);
-    el.massCount.textContent = `${count} selecionado${count === 1 ? "" : "s"}`;
-    el.massCount.classList.toggle("has", count > 0);
-    const api = state.mass.api;
-    const overLimit = total > MASS_LIMIT;
-    el.massBtn.disabled = state.mass.running || !count || overLimit || !api?.configured;
-    el.massBtnLabel.textContent = state.mass.running ? "Gerando…" : `Gerar ${total || ""} arte(s)`;
-    if (state.mass.running) {
-      el.massNote.textContent = "A IA está criando composições próprias para cada arte.";
-    } else if (!count) {
-      el.massNote.textContent = "Selecione pelo menos um produto.";
-    } else if (overLimit) {
-      el.massNote.textContent = `Máximo de ${MASS_LIMIT} artes por vez. Reduza a quantidade ou os produtos.`;
-    } else if (api && !api.configured) {
-      el.massNote.textContent = api.message;
-    } else {
-      const formats = state.mass.formats.map(f => MASS_FORMATS.find(x => x.id === f)?.label).join(" + ");
-      const model = state.mass.model || api?.model || "";
-      el.massNote.textContent = `${total} arte(s) · ${formats || "escolha um formato"} · ${count} produto(s)${model ? ` · ${model}` : ""}`;
-    }
-  }
-
-  function updateMassProgress(final) {
-    if (!el.massProgress) return;
-    const total = Math.max(1, state.mass.total || 1);
-    const done = Math.min(total, state.mass.done || 0);
-    el.massPCount.textContent = `${done} de ${total} arte(s)`;
-    el.massPBar.style.width = `${Math.round((done / total) * 100)}%`;
-    el.massPLeft.textContent = final
-      ? `${state.mass.items.filter(i => i.status === "pronto").length} arte(s) pronta(s)`
-      : "Compondo as artes com as suas fotos…";
-    el.massPErr.textContent = state.mass.warnings.length ? `${state.mass.warnings.length} aviso(s)` : "";
-    el.massPLabel.textContent = final ? "Geração concluída" : "A IA está desenhando…";
-  }
-
-  function updateMassExport() {
-    const ready = state.mass.items.filter(i => i.status === "pronto" && i.blob).length;
-    if (el.massZip) el.massZip.disabled = !ready || state.mass.running;
-    if (el.massSub) {
-      el.massSub.textContent = ready
-        ? `${ready} arte(s) pronta(s) · cada uma com composição própria`
-        : "Cada arte é uma composição própria, feita pela IA com a sua foto.";
-    }
-  }
-
-  function renderMassResults() {
-    if (!el.massGallery) return;
-    el.massGallery.innerHTML = state.mass.items.map(itemCard).join("");
-    el.massEmpty.hidden = state.mass.items.length > 0;
-    updateMassExport();
-  }
-
-  // A API devolve planos normalizados, mas o cliente não confia nisso:
-  // um JSON incompleto não pode gerar texto fora de posição.
-  function normalizeIncomingPlan(raw, fallbackFormat) {
-    try {
-      const ids = Object.keys(state.aiAssets?.ornaments || {});
-      return normalizePlan(raw, {
-        assets: ids.length ? ids : undefined,
-        format: raw?.format || fallbackFormat,
-        theme: THEME_HINTS.find(t => t.id === (state.mass.theme || raw?.theme))
-      });
-    } catch (e) {
-      return raw;
-    }
-  }
-
-  function createMassItem(product, plan, img) {
-    return {
-      id: newId(),
-      name: `${product.name} · ${plan.concept}`,
-      label: product.name,
-      size: 0,
-      url: "",
-      img,
-      plan,
-      basePlan: plan,
-      product: { name: product.name, description: product.description, price: product.price, category: product.category },
-      status: "gerando",
-      error: "",
-      preview: null,
-      blob: null,
-      boxes: [],
-      selected: true,
-      index: state.mass.items.length,
-      variant: 0,
-      overrideTexts: {},
-      hiddenTexts: {},
-      style: {},
-      extras: [],
-      priceOverride: null,
-      showPrice: true
-    };
-  }
-
-  // Uma requisição por arte (quantity: 1): cada chamada volta bem antes dos
-  // 60s da função na Vercel. 504/502/503 ganham uma nova tentativa, porque
-  // costumam ser instabilidade momentânea do gateway.
-  async function postMass(body) {
-    let lastErr = null;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      let res;
-      try {
-        res = await fetch("../api/gemini", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body)
-        });
-      } catch (e) {
-        lastErr = new Error("A conexão caiu durante a geração. Tente novamente.");
-        if (attempt === 0) { await new Promise(r => setTimeout(r, 1200)); continue; }
-        break;
-      }
-      const text = await res.text().catch(() => "");
-      let data = {};
-      try { data = text ? JSON.parse(text) : {}; } catch (e) { data = {}; }
-      if (res.ok) return data;
-      const busy = res.status === 502 || res.status === 503 || res.status === 504;
-      const message = data.error || (res.status === 504
-        ? "O Gemini demorou demais para responder (504). Tente gerar menos artes por vez."
-        : `Falha na geração (${res.status}).`);
-      lastErr = new Error(message);
-      if (!busy || attempt > 0) break;
-      await new Promise(r => setTimeout(r, 1200));
-    }
-    throw lastErr || new Error("Falha na geração.");
-  }
-
-  async function runMass() {
-    if (state.mass.running) return;
-    const products = massSelectedProducts();
-    if (!products.length) { notify("Selecione pelo menos um produto.", true); return; }
-    const quantity = Math.max(1, Math.min(6, Number(state.mass.quantity) || 1));
-    if (products.length * quantity > MASS_LIMIT) {
-      notify(`Máximo de ${MASS_LIMIT} artes por vez.`, true);
-      return;
-    }
-    const api = await checkMassApi();
-    if (!api.configured) {
-      notify(api.message || "A geração com IA não está disponível aqui.", true);
-      updateMassControls();
-      return;
-    }
-
-    // Uma arte por requisição: o progresso e os erros ficam por arte, e
-    // nenhuma chamada chega perto do timeout de 60s da função.
-    const jobs = [];
-    for (const product of products) {
-      for (let v = 0; v < quantity; v++) jobs.push({ product, variant: v });
-    }
-
-    state.mass.running = true;
-    state.mass.warnings = [];
-    state.mass.total = jobs.length;
-    state.mass.done = 0;
-    el.massProgress.hidden = false;
-    updateMassProgress(false);
-    updateMassControls();
-    el.massNote.textContent = "Enviando as informações para a IA…";
-
-    try {
-      await ensureAiAssets();
-      const assetsPayload = manifestForPrompt(state.assetManifest);
-      const business = state.business || DEFAULT_BUSINESS;
-
-      const photos = new Map();
-      for (const job of jobs) {
-        const product = job.product;
-        el.massNote.textContent = `Criando arte ${state.mass.done + 1} de ${jobs.length} — ${product.name}…`;
-        let img = product.img;
-        if (!img && photos.has(product.id)) img = photos.get(product.id);
-        if (!img) {
-          const src = productImageSrc(product);
-          if (src) img = await loadImage(src).catch(() => null);
-          photos.set(product.id, img);
-        }
-        const photo = img ? imageToDataUrl(img, 640) : null;
-        try {
-          const data = await postMass({
-            product: {
-              name: product.name,
-              description: product.description,
-              price: state.mass.price ? formatPrice(state.mass.price) : (product.price || ""),
-              category: product.category
-            },
-            photo,
-            formats: state.mass.formats.length ? state.mass.formats : ["story"],
-            quantity: 1,
-            objective: state.mass.objective,
-            theme: state.mass.theme,
-            info: state.mass.info,
-            includeContact: state.mass.includeContact,
-            business: {
-              name: business.name,
-              instagram: business.instagram,
-              whatsappLabel: business.whatsappLabel,
-              about: business.about
-            },
-            assets: assetsPayload,
-            model: state.mass.model || undefined,
-            seed: Math.floor(Math.random() * 90000) + 1000
-          });
-          (data.warnings || []).forEach(w => state.mass.warnings.push(w));
-          const rawPlan = Array.isArray(data.arts) ? data.arts[0] : null;
-          if (!rawPlan) throw new Error("A IA não devolveu a arte.");
-          const plan = normalizeIncomingPlan(rawPlan, state.mass.formats[0] || "story");
-          const item = createMassItem(product, plan, img);
-          state.mass.items.unshift(item);
-          renderMassResults();
-          await renderItem(item);
-        } catch (e) {
-          const suffix = jobs.length > products.length ? ` (arte ${job.variant + 1})` : "";
-          state.mass.warnings.push(`${product.name}${suffix}: ${e.message}`);
-        }
-        state.mass.done++;
-        updateMassProgress(false);
-      }
-    } finally {
-      state.mass.running = false;
-      el.massProgress.hidden = false;
-      state.mass.done = state.mass.total;
-      updateMassProgress(true);
-      updateMassControls();
-      renderMassResults();
-    }
-
-    const ok = state.mass.items.filter(i => i.status === "pronto").length;
-    if (state.mass.warnings.length) {
-      notify(`${ok} arte(s) gerada(s). ${state.mass.warnings[0]}`, true);
-    } else {
-      notify(`${ok} arte(s) gerada(s) com composições próprias.`);
-    }
-  }
-
-  async function regenerateMassItem(it) {
-    if (!it || !it.plan || state.mass.running) return;
-    const api = await checkMassApi();
-    if (!api.configured) { notify(api.message || "IA indisponível agora.", true); return; }
-    it.status = "gerando";
-    it.error = "";
-    syncCard(it);
-    try {
-      await ensureAiAssets();
-      const data = await postMass({
-        product: it.product || { name: it.label },
-        photo: it.img ? imageToDataUrl(it.img, 640) : null,
-        formats: [it.plan.format],
-        quantity: 1,
-        objective: state.mass.objective,
-        theme: it.plan.theme || state.mass.theme,
-        info: state.mass.info,
-        includeContact: state.mass.includeContact,
-        business: state.business || DEFAULT_BUSINESS,
-        assets: manifestForPrompt(state.assetManifest),
-        model: state.mass.model || undefined,
-        seed: Math.floor(Math.random() * 90000) + 1000
-      });
-      const rawPlan = (data.arts || [])[0];
-      if (!rawPlan) throw new Error("A IA não devolveu uma nova composição.");
-      const plan = normalizeIncomingPlan(rawPlan, it.plan?.format || "story");
-      it.plan = plan;
-      it.basePlan = plan;
-      it.overrideTexts = {};
-      it.hiddenTexts = {};
-      it.style = {};
-      it.extras = [];
-      it.priceOverride = null;
-      it.showPrice = true;
-      await renderItem(it);
-      if (!el.modal.hidden) refreshEditorPreview(it);
-      notify("Nova composição criada para " + (it.label || it.name) + ".");
-    } catch (e) {
-      it.status = "erro";
-      it.error = e.message;
-      syncCard(it);
-      notify(e.message, true);
-    }
-  }
-
-  function massFilename(it, index) {
-    const base = slugify(it.label || it.name || "arte") || "arte";
-    const fmt = it.plan?.format || "story";
-    return `${base}-${fmt}-${String(index + 1).padStart(2, "0")}.png`;
-  }
-
-  async function downloadMassZip() {
-    const ready = state.mass.items.filter(i => i.status === "pronto" && i.blob);
-    if (!ready.length) { notify("Nenhuma arte pronta para exportar.", true); return; }
-    if (el.massZip) el.massZip.disabled = true;
-    try {
-      const files = [];
-      for (let i = 0; i < ready.length; i++) {
-        const it = ready[i];
-        const buffer = await it.blob.arrayBuffer();
-        files.push({ name: massFilename(it, i), data: new Uint8Array(buffer) });
-      }
-      const zip = createZip(files);
-      saveBlob(new Blob([zip], { type: "application/zip" }), "mundo-doce-massivo.zip");
-      notify(`ZIP com ${files.length} arte(s) gerado.`);
-    } catch (e) {
-      notify("Não foi possível montar o ZIP: " + (e?.message || e), true);
-    } finally {
-      updateMassExport();
-    }
-  }
-
   /* ---------------- eventos ---------------- */
   const openPicker = () => el.file.click();
 
@@ -2127,40 +1468,11 @@ export function mountStudio(root) {
         state.mode = trigger.dataset.art;
         el.batch.hidden = state.mode !== "stories";
         el.catalog.hidden = state.mode !== "catalog";
-        el.mass.hidden = state.mode !== "mass";
         el.modes.forEach(b => {
           const on = b.dataset.art === state.mode;
           b.classList.toggle("on", on);
           b.setAttribute("aria-selected", String(on));
         });
-        if (state.mode === "mass") {
-          ensureAiAssets();
-          loadMassProducts();
-          checkMassApi().then(() => updateMassControls());
-        }
-        break;
-      case "mass-format": {
-        const id = trigger.dataset.value;
-        const has = state.mass.formats.includes(id);
-        if (has && state.mass.formats.length === 1) { notify("Escolha pelo menos um formato.", true); break; }
-        state.mass.formats = has ? state.mass.formats.filter(f => f !== id) : [...state.mass.formats, id];
-        renderMassOptions();
-        updateMassControls();
-        break;
-      }
-      case "mass-objective":
-        state.mass.objective = trigger.dataset.value;
-        renderMassOptions();
-        updateMassControls();
-        break;
-      case "mass-generate": runMass(); break;
-      case "mass-zip": downloadMassZip(); break;
-      case "mass-refresh":
-        state.mass.api = null;
-        state.aiAssets = null;
-        el.massLib.textContent = "";
-        loadMassProducts(true).then(() => checkMassApi()).then(() => updateMassControls());
-        ensureAiAssets();
         break;
       case "theme":
         state.theme = trigger.dataset.value;
@@ -2189,8 +1501,7 @@ export function mountStudio(root) {
         break;
       }
       case "regen":
-        if (item?.plan) regenerateMassItem(item);
-        else regenerate(item);
+        regenerate(item);
         break;
       case "dl": {
         const target = item || currentEditItem();
@@ -2324,39 +1635,11 @@ export function mountStudio(root) {
     if (t.dataset.s === "toggle") {
       const wrap = t.closest(".st-item");
       const it = wrap ? findItem(wrap.dataset.id) : null;
-      if (it) { it.selected = t.checked; if (it.plan) updateMassExport(); else updateExport(); }
+      if (it) { it.selected = t.checked; updateExport(); }
     }
     if (t.dataset.s === "text") {
       state.texts[t.dataset.field] = t.value;
       updateControls();
-    }
-    if (t.dataset.s === "mass-prod") {
-      const id = t.dataset.id;
-      state.mass.selected = t.checked
-        ? [...new Set([...state.mass.selected, id])]
-        : state.mass.selected.filter(x => x !== id);
-      const wrap = t.closest(".st-mass-prod");
-      if (wrap) wrap.classList.toggle("on", t.checked);
-      updateMassControls();
-    }
-    if (t.id === "st-mass-qty") {
-      state.mass.quantity = Math.max(1, Math.min(6, Number(t.value) || 1));
-      t.value = state.mass.quantity;
-      updateMassControls();
-    }
-    if (t.dataset.mass === "theme") {
-      state.mass.theme = t.value;
-      updateMassControls();
-    }
-    if (t.dataset.mass === "contact") {
-      state.mass.includeContact = t.checked;
-    }
-    if (t.id === "st-mass-model") {
-      storeMassModel(String(t.value || "").trim());
-      updateMassControls();
-    }
-    if (t.dataset.mass === "price") {
-      state.mass.price = t.value;
     }
     if (t.dataset.s === "deco-default") state.deco = t.value;
     if (t.dataset.s === "focus-default") state.focus = t.value;
@@ -2380,8 +1663,6 @@ export function mountStudio(root) {
   root.addEventListener("input", e => {
     const t = e.target;
     if (t.dataset.s === "text") state.texts[t.dataset.field] = t.value;
-    if (t.dataset.mass === "info") state.mass.info = t.value;
-    if (t.dataset.mass === "price") state.mass.price = t.value;
     if (t.dataset.cat) {
       catalog[t.dataset.cat] = t.value;
     }
@@ -2461,22 +1742,11 @@ export function mountStudio(root) {
   }, { signal });
 
   /* ---------------- boot ---------------- */
-  try {
-    const saved = localStorage.getItem(MODEL_KEY) || "";
-    if (saved) {
-      state.mass.model = saved;
-      if (el.massModel) el.massModel.value = saved;
-    }
-  } catch (e) { /* navegador sem localStorage */ }
   renderThemes();
   renderObjectives();
   renderGallery();
   renderCatalogThemes();
   renderCatalogItems();
-  renderMassOptions();
-  renderMassModels();
-  renderMassResults();
-  updateMassControls();
   updateControls();
   ensureFonts();
   (async () => {
